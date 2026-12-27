@@ -19,11 +19,12 @@ std::string short_name(const std::string& n) {
 }
 }
 
-AppModel::AppModel(Engine& e, std::filesystem::path folder, std::filesystem::path voice_folder, VoiceOpener open_voice)
-    : engine_(e), folder_(std::move(folder)), voice_folder_(std::move(voice_folder)), open_voice_(std::move(open_voice)), s_(load(folder_, &unreadable_)) {
+AppModel::AppModel(Engine& e, std::filesystem::path folder, std::filesystem::path voice_folder, VoiceOpener open_voice, PartAdder::Source parts)
+    : engine_(e), folder_(std::move(folder)), voice_folder_(std::move(voice_folder)), open_voice_(std::move(open_voice)), adder_(voice_folder_, std::move(parts)), s_(load(folder_, &unreadable_)) {
     std::error_code e1, e2;
     can_change_voice_ = !voice_folder_.empty() && std::filesystem::exists(voice_folder_ / "onnxruntime.dll", e1) &&
                         std::filesystem::exists(voice_folder_ / "contentvec.bin", e2);
+    hsvc_ = can_change_voice_ ? hsvc_parts(voice_folder_) : HsvcParts::none;
     if (!s_.voice.empty()) s_.bypass = false;         // or the real voice would go out the moment the app opens
     auto& p = engine_.params;
     p.set(P::mute, 0);
@@ -239,6 +240,16 @@ void AppModel::load_voice(const std::filesystem::path& pth) {
     s_.voices.push_back({path, to_text(pth.stem()), 0});
     choose_voice(path);
 }
+void AppModel::add_hsvc_parts() {
+    if (hsvc_ != HsvcParts::missing || adder_.busy()) return;
+    was_adding_ = true;
+    adder_.start();
+}
+std::string AppModel::parts_text() const {
+    if (adder_.busy()) return adder_.text();
+    if (const std::string e = adder_.error(); !e.empty()) return e;
+    return "For HSVC voices the app needs 560 MB more, once, from Hugging Face. RVC voices work without it.";
+}
 void AppModel::choose_voice(const std::string& path) {
     const bool known = std::any_of(s_.voices.begin(), s_.voices.end(), [&](auto& v) { return v.path == path; });
     if (!path.empty() && (!known || !can_change_voice_)) return;
@@ -282,8 +293,7 @@ void AppModel::set_voice_only(bool on) {
 std::string AppModel::voice_text() const {
     if (s_.voice.empty()) {
         if (!can_change_voice_) return "This is the small version, without the voice changer. Get the \"voice-changer\" download from the GitHub page, unpack it, and use that one instead. Your settings stay.";
-        std::error_code e;
-        return s_.voices.empty() ? std::string("Your own voice. Press Load voice to use an RVC ") + (std::filesystem::exists(voice_folder_ / "hsvc_sing.txt", e) ? "or HSVC " : "") + "voice file (.pth) instead." : "Your own voice. Choose another one next to Voice to sing in that one instead.";
+        return s_.voices.empty() ? std::string("Your own voice. Press Load voice to use an RVC ") + (hsvc_ == HsvcParts::ready ? "or HSVC " : "") + "voice file (.pth) instead." : "Your own voice. Choose another one next to Voice to sing in that one instead.";
     }
     switch (voice_state()) {
         case VoiceStage::loading: return "Loading voice... It takes a few seconds.";
@@ -337,6 +347,14 @@ void AppModel::listen() {
 void AppModel::tick() {
     status_ = engine_.status();
     if (brief_left_ > 0) --brief_left_;
+    if (was_adding_ && !adder_.busy()) {
+        was_adding_ = false;
+        hsvc_ = hsvc_parts(voice_folder_);
+        if (hsvc_ == HsvcParts::ready) {
+            say("Done. HSVC voices work now too.");
+            if (!s_.voice.empty() && voice_state() == VoiceStage::failed) use_voice();      // it may have waited for this
+        }
+    }
     listen();
     const bool silent = !s_.voice.empty() && voice_state() != VoiceStage::ready && !s_.bypass;      // the new voice isn't there
     for (const auto [before, after] : engine_.sung()) {

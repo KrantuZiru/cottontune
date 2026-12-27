@@ -23,9 +23,10 @@ foreach ($kind in "small", "voice-changer") {
     else {
         Copy-Item "$PSScriptRoot\third_party\licences\*.txt" "$app\licences"
         New-Item -ItemType Directory "$app\voice" | Out-Null
-        # The parts for RVC voices, by name, so that nothing else that is in the folder can slip in.
+        # The parts for RVC voices, and the small ones for HSVC voices, by name, so that nothing else that is in the folder can
+        # slip in. The app fetches the large ones for HSVC (750 MB) when someone asks for them.
         Copy-Item "$PSScriptRoot\voice\onnxruntime.dll", "$PSScriptRoot\voice\DirectML.dll", "$PSScriptRoot\voice\contentvec.bin" "$app\voice"
-        Get-ChildItem "$PSScriptRoot\voice" -File | Where-Object Name -Match '^(listen_v[12]_\d+\.onnx|v[12]_\d+_(pitch|plain)(_\d+\.onnx|\.txt))$' | Copy-Item -Destination "$app\voice"
+        Get-ChildItem "$PSScriptRoot\voice" -File | Where-Object Name -Match '^(listen_v[12]_\d+\.onnx|v[12]_\d+_(pitch|plain)(_\d+\.onnx|\.txt)|hsvc_(words|pitch|sing)_\d+\.onnx|hsvc_sing\.txt|hsvc_(words|pitch)_recipe\.txt|hsvc_pitch_start\.bin)$' | Copy-Item -Destination "$app\voice"
         foreach ($f in "msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll") { Copy-Item "$($runtime.FullName)\$f" "$app\voice" }
     }
     $zip = "$out\Cottontune-$Version-$kind.zip"

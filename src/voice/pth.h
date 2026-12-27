@@ -20,3 +20,4 @@ struct VoiceFile {
 struct LoadError { std::string text; };    // plain words, shown to the user
 
 std::variant<VoiceFile, LoadError> read_pth(const std::filesystem::path&);
+std::map<std::string, Tensor> read_numbers(const std::filesystem::path&);      // a file with nothing but named numbers; may throw a LoadError

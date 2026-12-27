@@ -43,3 +43,10 @@ class Hostile:
 
 save("hostile.pth", {**v2, "info": Hostile()})
 save("hostile4.pth", {**v2, "info": Hostile()}, pickle_protocol=4)
+
+# What hsvc_parts.cpp can do with a public file: tests/test_hsvc_parts.cpp knows what must come out
+numbers = collections.OrderedDict(a=torch.arange(6.0).reshape(2, 3), b=torch.arange(4.0) + 10, n=torch.tensor(7))
+numbers["w.g"], numbers["w.v"] = torch.tensor([[[10.0, 4.0]]]), torch.tensor([[[3.0, 2.0]], [[4.0, 0.0]]])
+numbers["c.0.weight"] = torch.tensor([1.0, 2.0, 3.0, 4.0]).reshape(2, 1, 1, 2)
+numbers["c.1.weight"], numbers["c.1.running_var"] = torch.tensor([2.0, 6.0]), torch.tensor([4.0, 9.0]) - 1e-5
+save("numbers.pth", numbers)

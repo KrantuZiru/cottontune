@@ -396,3 +396,20 @@ std::variant<VoiceFile, LoadError> read_pth(const std::filesystem::path& path) {
     catch (const LoadError& e) { return e; }
     catch (const std::exception&) { return LoadError{DAMAGED}; }      // such as a file that asks for more memory than there is
 }
+
+std::map<std::string, Tensor> read_numbers(const std::filesystem::path& path) {
+    Zip zip(path);
+    need(zip.has("data.pkl") && zip.size("data.pkl") <= MOST_PICKLE);
+    if (zip.has("byteorder")) need(zip.size("byteorder") <= 16 && zip.file("byteorder") == "little");
+    const std::string script = zip.file("data.pkl");
+    const Pickle k(script);
+    const Value& top = k.top();
+    need(top.kind == Value::dict);
+    std::map<std::string, Tensor> r;
+    uint64_t total = 0;
+    for (size_t i = 0; i + 1 < top.items.size(); i += 2) {
+        const Value &name = k.at(top.items[i]), &t = k.at(top.items[i + 1]);
+        if (name.kind == Value::text && t.kind == Value::tensor) r[name.str] = tensor(k, t, zip, total);
+    }
+    return r;
+}

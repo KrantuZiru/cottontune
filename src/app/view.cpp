@@ -199,6 +199,10 @@ View::View(AppModel& m) : m_(m) {
                           [this](bool v) { m_.set_voice_smooth(v); });
     voice_text_ = label("", Label::accent);
     voice_text_->wrap = true;
+    parts_button_ = button("Downloads two files from huggingface.co and puts them together, while the app keeps working. If you stop, it carries on from there next time.",
+                           [this] { if (m_.adding_parts()) m_.stop_adding_parts(); else m_.add_hsvc_parts(); });
+    parts_text_ = label("", Label::dim);
+    parts_text_->wrap = true;
 
     for (auto& g : effect_groups()) for (auto& row : g.rows) {
         Row x{g.tab, &row, nullptr, nullptr, {}};
@@ -457,7 +461,11 @@ int View::lay_page(Panel page, int y) {
             put(voice_text_, {left, y, right - left, 52});
             y += 52 + 8;
             if (!m_.can_change_voice()) put(page_, {left, y, 180, 34});
-            y += 34;
+            else if (m_.hsvc() == HsvcParts::missing) {
+                put(parts_button_, {left, y + 2, 130, ROW});
+                put(parts_text_, {left + 142, y - 2, right - left - 142, 40});
+            }
+            y += 38;
             break;
         }
         case Panel::pitch: {
@@ -650,6 +658,8 @@ bool View::sync() {
     voice_smooth_->on = s.voice_smooth;
     voice_smooth_->enabled = changing;
     voice_text_->text = m_.voice_text();
+    parts_button_->text = m_.adding_parts() ? "Stop" : "Add HSVC parts";
+    parts_text_->text = m_.parts_text();
     low_->on = s.low_delay;
     old_->on = s.old_look;
     segoe_->on = s.segoe;

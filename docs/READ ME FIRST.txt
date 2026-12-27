@@ -24,8 +24,10 @@ Then pick a sound under Sounds, and sing. Help in the app answers the rest.
 
 
 CHANGING YOUR VOICE INTO ANOTHER ONE
-   This needs the "voice-changer" download, a graphics card, and an RVC voice
-   file (.pth) of your own. Open Voices and press Load voice.
+   This needs the "voice-changer" download, a graphics card, and a voice file
+   (.pth) of your own. Open Voices and press Load voice. RVC voices work right
+   away. For HSVC voices, press Add HSVC parts there first, once: the app then
+   downloads 560 MB from Hugging Face and does the rest itself.
    No voices come with the app. Only use voices of people who are fine with it.
 
 TO REMOVE IT

@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
             try { todo[i].run(); }
             catch (const SkipTest& s) { skip = s.why; }
             catch (const std::exception& e) { problems.push_back(std::string("exception: ") + e.what()); }
+            catch (...) { problems.push_back("something else was thrown"); }
             const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
             std::lock_guard lock(out);
             if (!problems.empty()) ++failed;

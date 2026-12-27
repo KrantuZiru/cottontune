@@ -88,6 +88,8 @@ Your real voice is only sent when you choose My own voice or press MY REAL VOICE
 
 Hear myself plays the new voice. With Low delay (no autotune) you hear your own voice instead, and others still hear the new one.
 
+HSVC voices need some more parts. If Voices shows Add HSVC parts, press it once: the app downloads 560 MB from huggingface.co and puts the parts together itself, which needs about 1.1 GB of room at first. You can keep singing meanwhile. If you stop it or your internet drops, press it again and it carries on. RVC voices don't need this.
+
 HSVC is the newer kind. It keeps the tune better, but others hear you a little later than with an RVC voice: about 50 ms on Quick and 70 ms on Balanced. It also needs about 2 GB of the graphics card's memory instead of 1.3.
 
 It works with RVC version 1 and 2 voices, and with HSVC voices at 48 kHz. Both need a graphics card. Only use voices of people who are fine with it.

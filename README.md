@@ -27,13 +27,28 @@ Get it from the **[newest release](https://github.com/KrantuZiru/cottontune/rele
 | Download | For |
 |---|---|
 | `Cottontune-…-small.zip` | Singing and talking with all 100 sounds. Start with this one if you're not sure. |
-| `Cottontune-…-voice-changer.zip` | The same, plus changing your voice with an RVC voice file of your own. Much bigger, and needs a graphics card. |
+| `Cottontune-…-voice-changer.zip` | The same, plus changing your voice with an RVC or HSVC voice file of your own. Much bigger, and needs a graphics card. |
 
 1. Unpack the whole zip, then open `Cottontune.exe`. Windows may warn you, because the app isn't signed: click **More info**, then **Run anyway**.
 2. Follow the guide. It also helps you get VB-CABLE.
 3. In Discord or VRChat, choose **CABLE Output** as the microphone and turn off noise suppression, which cuts out singing and reverb.
 
 **Help** in the app has the details for each program.
+
+### Adding HSVC voices
+
+RVC voices work right away. HSVC voices, the newer kind, need 750 MB of extra parts, which the app makes for you:
+
+1. Use the **voice-changer** download, version 1.3.0 or newer.
+2. Open **Voices** and press **Add HSVC parts**. The app downloads two files (560 MB in all) from [Applio's page on Hugging Face](https://huggingface.co/IAHispano/Applio), checks them and puts the parts together. This needs about 1.1 GB of free room for a moment. You can keep using the app.
+3. When it says it's done, press **Load voice** and pick your HSVC voice (`.pth`).
+
+If you stop it or your internet drops, press the button again and it carries on. You only do this once: when you get a newer version, copy `hsvc_words.bin` and `hsvc_pitch.bin` from the old `voice` folder to the new one.
+
+If the app can't download them, get these two files in your browser, put them in the `voice` folder next to `Cottontune.exe` without renaming them, and press **Add HSVC parts**. You can delete them afterwards.
+
+- [`rmvpe.pt`](https://huggingface.co/IAHispano/Applio/resolve/fa013c74c160d5d9964da9b128b0485f3312a105/Resources/predictors/rmvpe.pt) (181 MB)
+- [`pytorch_model.bin`](https://huggingface.co/IAHispano/Applio/resolve/fa013c74c160d5d9964da9b128b0485f3312a105/Resources/embedders/spin-v2/pytorch_model.bin) (378 MB)
 
 ## Good to know
 
@@ -71,13 +86,13 @@ Drawn by **Kanata10**, and shown in the app under **About**. The drawing belongs
 
 ## Build
 
-Only if you want to change the app. Needs [w64devkit](https://github.com/skeeto/w64devkit) in `..\_toolchain\w64devkit`, next to this folder. Changing the voice also needs the `voice` folder next to the app (ONNX Runtime, DirectML and the model outlines). It isn't in this repository. `tools/make_templates.py` makes the outlines for RVC voices and `tools/make_hsvc.py` the parts for HSVC voices. Without the folder, everything else still works.
+Only if you want to change the app. Needs [w64devkit](https://github.com/skeeto/w64devkit) in `..\_toolchain\w64devkit`, next to this folder. Changing the voice also needs the `voice` folder next to the app (ONNX Runtime, DirectML and the model outlines). It isn't in this repository. `tools/make_templates.py` makes the outlines for RVC voices, `tools/make_hsvc.py` the parts for HSVC voices, and `tools/make_hsvc_recipe.py` the list that lets the app make the large HSVC parts itself. Without the folder, everything else still works.
 
 ```
 .\build.ps1          # makes Cottontune.exe
 .\build.ps1 -Test    # and runs the tests, on simulated devices
 .\make_shortcut.ps1  # adds it to the Start Menu
-.\make_release.ps1 1.2.0  # packs the downloads (needs Visual Studio 2022 for its redistributable files)
+.\make_release.ps1 1.3.0  # packs the downloads (needs Visual Studio 2022 for its redistributable files)
 ```
 
 `build\tests.exe --soak 60` runs an hour of sound with every effect on.

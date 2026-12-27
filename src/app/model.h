@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 #include "app/autostart.h"
+#include "app/part_adder.h"
 #include "app/routes.h"
 #include "app/store.h"
 #include "audio/engine.h"
@@ -15,7 +16,7 @@ class AppModel {
 public:
     using VoiceOpener = std::function<VoiceStage::Loader(std::filesystem::path pth, std::filesystem::path voice_folder)>;
     // voice_folder holds what changing the voice needs. Without it, that part is switched off.
-    AppModel(Engine&, std::filesystem::path folder, std::filesystem::path voice_folder = {}, VoiceOpener = voice_from);
+    AppModel(Engine&, std::filesystem::path folder, std::filesystem::path voice_folder = {}, VoiceOpener = voice_from, PartAdder::Source = the_internet());
     ~AppModel();                                      // saves
 
     void set_on(bool);
@@ -81,6 +82,11 @@ public:
     void set_voice_smooth(bool);                      // lets the new voice hear further ahead, for more delay
     void set_voice_only(bool);                        // leaves clicks and bumps out of the new voice
     bool can_change_voice() const { return can_change_voice_; }          // false: the voice folder is missing
+    HsvcParts hsvc() const { return hsvc_; }                             // what HSVC voices need, besides what RVC ones do
+    void add_hsvc_parts();                                               // fetches what is missing, in the background
+    void stop_adding_parts() { adder_.stop(); }
+    bool adding_parts() const { return adder_.busy(); }
+    std::string parts_text() const;
     VoiceStage::State voice_state() const { return engine_.voice().state(); }
     int late_chunks() const { return engine_.voice().late_chunks(); }    // short gaps in the new voice so far
     std::string voice_text() const;                   // how the voice is doing
@@ -133,7 +139,9 @@ private:
     Engine& engine_;
     std::filesystem::path folder_, voice_folder_;
     VoiceOpener open_voice_;
-    bool can_change_voice_ = false;
+    bool can_change_voice_ = false, was_adding_ = false;
+    PartAdder adder_;
+    HsvcParts hsvc_ = HsvcParts::none;
     bool unreadable_ = false;                         // the settings file is there but was locked
     Settings s_;
     std::vector<Device> mics_, cables_, monitors_;

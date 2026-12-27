@@ -1,4 +1,5 @@
 #include "voice/hsvc.h"
+#include "voice/hsvc_parts.h"
 #include "voice/card.h"
 #include <algorithm>
 #include <cmath>
@@ -80,7 +81,11 @@ std::optional<Converter::Flow> HsvcVoice::flow() const {
 std::variant<std::unique_ptr<HsvcVoice>, LoadError> HsvcVoice::open(const VoiceFile& f, const fs::path& folder, int chunk_ms, bool hears_further, bool on_card) {
     try {
         if (!fs::is_directory(folder)) refuse(std::string("The voice folder is missing.") + REINSTALL);
-        if (!fs::exists(folder / "hsvc_sing.txt")) refuse("This is an HSVC voice. This copy of the app only has the parts for RVC voices.");
+        switch (hsvc_parts(folder)) {
+            case HsvcParts::none: refuse("This is an HSVC voice. This copy of the app only has the parts for RVC voices. Get the newest voice-changer download from the GitHub page.");
+            case HsvcParts::missing: refuse("This is an HSVC voice, and those need some more parts. Press Add HSVC parts.");
+            case HsvcParts::ready: break;
+        }
         auto card = std::make_unique<Card>(folder, on_card);             // first: it loads ONNX Runtime, which the rest needs
         auto d = std::make_unique<Impl>();
         d->card = std::move(card);

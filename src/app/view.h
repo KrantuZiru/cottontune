@@ -83,7 +83,8 @@ private:
 
     Label *voice_label_, *speed_label_, *voice_text_;                    // changing the voice
     Drop *voice_, *speed_;
-    Button *load_voice_, *remove_voice_;
+    Button *load_voice_, *remove_voice_, *parts_button_;
+    Label* parts_text_;
     Check* voice_only_;
     Check* voice_smooth_;
     Slider* voice_pitch_;

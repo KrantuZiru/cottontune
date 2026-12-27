@@ -17,6 +17,7 @@ struct AppRig {
     bool with_cable = true;
     std::shared_ptr<VoiceKnobs> knobs = std::make_shared<VoiceKnobs>();
     std::filesystem::path voice_folder = temp.dir / "voice";
+    PartAdder::Source parts{[](auto&, auto&, auto&) { throw LoadError{"The tests don't use the internet."}; }, {}, 1};
 
     explicit AppRig(bool cable = true) : with_cable(cable) {
         std::filesystem::create_directories(voice_folder);
@@ -44,7 +45,7 @@ struct AppRig {
                 if (!std::filesystem::exists(pth)) throw std::runtime_error("This voice file can't be opened. Is its drive plugged in?");
                 return loads(c)(ms);
             };
-        });
+        }, parts);
     }
     void run(double s) { for (double t = 0; t < s; t += 0.033) { fake->run(0.033); app->tick(); } }
     void sing(double s) {                                               // slowly enough for the voice to keep up

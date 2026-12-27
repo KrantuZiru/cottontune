@@ -1,6 +1,6 @@
 # Called by build.ps1. Needs w64devkit's bin folder on PATH.
 CXXFLAGS := -std=c++20 -O3 -march=x86-64-v2 -Wall -Wextra -Isrc -Itests -isystem third_party/onnxruntime -DUNICODE -D_UNICODE -DNOMINMAX -MMD -MP
-LDLIBS   := -lole32 -loleaut32 -luuid -lavrt -lksuser -lpropsys -lgdi32 -luser32 -ldwmapi -luxtheme -lcomdlg32 -lshell32 -lwinmm -lpsapi -lversion -lmsimg32
+LDLIBS   := -lole32 -loleaut32 -luuid -lavrt -lksuser -lpropsys -lgdi32 -luser32 -ldwmapi -luxtheme -lcomdlg32 -lshell32 -lwinmm -lpsapi -lversion -lmsimg32 -lbcrypt -lwinhttp
 
 LIB_SRC  := $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp))
 APP_SRC  := $(wildcard src/app/main.cpp)
