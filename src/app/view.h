@@ -67,13 +67,14 @@ private:
     Control *focus_ = nullptr, *grabbed_ = nullptr, *hot_ = nullptr;
     bool keyboard_ = false;
     int width_ = WIDTH, height_ = 0;
+    float late_ms_ = 0;                      // how late others hear you, as shown
     bool measuring_ = false;                 // laying out only to see how high it gets
     Box bar_;                                // behind the tabs
     std::vector<std::string> seen_;          // how each control looked; cleared to draw everything again
     std::vector<Box> changed_;
 
     TitleStrip* strip_;
-    Label *mic_label_, *send_label_, *through_, *in_label_, *out_label_, *guide_in_label_, *delay_, *message_;
+    Label *mic_label_, *send_label_, *through_, *in_label_, *out_label_, *guide_in_label_, *delay_, *late_, *message_;
     Drop *mic_, *send_, *phones_;
     Button *on_, *bypass_, *mute_, *hear_;
     Slider* volume_;

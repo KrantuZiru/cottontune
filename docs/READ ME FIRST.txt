@@ -1,0 +1,35 @@
+COTTONTUNE - sing or talk with effects in Discord, VRChat, Audacity and more
+
+
+1. UNPACK IT FIRST
+   Right-click the zip, choose Extract All, and keep the whole folder together.
+   Don't start the app from inside the zip.
+
+2. OPEN Cottontune.exe
+   Windows may say "Windows protected your PC". It says that about apps from
+   makers it doesn't know: this one isn't signed, because a signature costs money.
+   If you got the zip from github.com/KrantuZiru/cottontune, click More info,
+   then Run anyway.
+
+3. FOLLOW THE SET-UP GUIDE
+   It opens by itself: your mic, its level, your other programs, your headset.
+   It also takes you to VB-CABLE, a free add-on that carries your voice into
+   other programs. Install it as administrator and restart your PC.
+
+4. IN DISCORD, VRCHAT AND SO ON
+   Choose CABLE Output as the microphone, and turn off noise suppression.
+   When you close Cottontune, choose your real microphone again.
+
+Then pick a sound under Sounds, and sing. Help in the app answers the rest.
+
+
+CHANGING YOUR VOICE INTO ANOTHER ONE
+   This needs the "voice-changer" download, a graphics card, and an RVC voice
+   file (.pth) of your own. Open Voices and press Load voice.
+   No voices come with the app. Only use voices of people who are fine with it.
+
+TO REMOVE IT
+   Untick Start with Windows under Settings, Options, close the app, and delete
+   this folder. Your settings are in %APPDATA%\Cottontune.
+
+Made by Krantu. Art by Kanata10.

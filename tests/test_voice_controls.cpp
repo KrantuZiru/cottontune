@@ -220,7 +220,7 @@ TEST(no_voice_folder_disables_voice_with_reason) {
     r.relaunch();
     View v(*r.app);
     CHECK(!find<Button>(v, "Load voice...")->enabled && !drop_with(v, "My own voice")->enabled && !drop_with(v, "Quick")->enabled);
-    CHECK(shows(v, "\"voice\" folder"));
+    CHECK(shows(v, "small version"));
     const auto one = r.app->settings().voices.at(0).path;
     r.app->choose_voice(one);
     CHECK(r.app->settings().voice.empty());

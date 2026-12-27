@@ -7,12 +7,14 @@ Open Settings, then Options, and press Set-up guide. It goes through everything 
 
 After that, press TURN ON and pick a sound.
 
-The tabs along the top hold everything else. The two bars at the very top always show your mic's level and what others hear.
+The tabs along the top hold everything else. The two bars at the very top always show your mic's level and what others hear. The number beside them is how late others hear you.
 
 
 PICKING A SOUND
 
-The Sounds tab has 40 sounds in six groups: Sing, Autotune, Space, Layers, Fun and Talk. Each says what it does.
+The Sounds tab has 100 sounds. The first row of groups imitates styles of music: Hip-hop, Pop hits, Rock & metal, Dance and Retro. The second row goes by effect. Each sound says what it does.
+
+A style changes how you sound, not how you sing: the rest is in how you perform it. While a new voice is on, sounds that make you bigger or smaller lose that part.
 
 Adjust changes the sound you picked. It opens with three sliders, and has every effect on its own under Clean-up, Effects and Special. Save as keeps your version under Mine.
 
@@ -63,7 +65,7 @@ If you don't, let the app find it: play the song on this PC, choose the program 
 
 It listens only after you press the button, and never saves or sends the sound.
 
-With "Don't know", autotune goes to the nearest note, and Tune stays gentle. Only Hard tune, Robotic, Trap and Dream tune keep their full effect.
+With "Don't know", autotune goes to the nearest note, and Tune stays gentle. Sounds made for strong tuning, such as Hard tune, Trap or Hyperpop, keep their full effect.
 
 
 CHANGING YOUR VOICE

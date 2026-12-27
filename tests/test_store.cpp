@@ -146,6 +146,15 @@ TEST(settings_from_before_the_tabs_are_not_damaged) {
     CHECK(!std::filesystem::exists(t.dir / "settings.bad.ini"));
 }
 
+TEST(everyone_gets_the_grey_and_orange_back) {               // the old name of this box didn't say what it did
+    Temp t;
+    write(t.dir / "settings.ini", "Cottontune settings\nold_look=1\ncable=abc\n");
+    Settings s = load(t.dir);
+    CHECK(!s.old_look && s.cable == "abc" && !std::filesystem::exists(t.dir / "settings.bad.ini"));
+    s.old_look = true;                                       // chosen again, it stays
+    save(t.dir, s);
+    CHECK(load(t.dir).old_look);
+}
 TEST(settings_with_an_older_first_line_still_load) {
     for (const char* first : {"Cottontone settings", "Krantu Voice settings"}) {
         Temp t;

@@ -81,11 +81,12 @@ View::View(AppModel& m) : m_(m) {
     voice_ = drop("My own voice", "Whose voice others hear.", [this](auto& path) { m_.choose_voice(path); });
 
     const std::tuple<Panel, const char*, const char*> pages[] = {
-        {Panel::sounds, "Sounds", "40 ready-made sounds, and the ones you saved."},
+        {Panel::sounds, "Sounds", "100 ready-made sounds, and the ones you saved."},
         {Panel::adjust, "Adjust", "Changes the sound you picked, with three sliders or every effect on its own."},
         {Panel::voices, "Voices", "Changes your voice into another one."},
         {Panel::pitch, "Pitch and key", "Shows the note you're singing, and finds the key of a song."},
-        {Panel::devices, "Settings", "Microphone, headset, shortcut keys, the set-up guide, and who made the app."}};
+        {Panel::devices, "Settings", "Microphone, headset, shortcut keys and the set-up guide."},
+        {Panel::about, "About", "Who made the app and its art."}};
     for (auto& [panel, text, hint] : pages) pages_.push_back({panel, tab(text, hint, false, [this, p = panel] { if (top_of(m_.settings().panel) != p) open_panel(p); })});
     const std::tuple<Panel, const char*, const char*> inner[] = {
         {Panel::adjust, "Sliders", "Three sliders that change everything at once."},
@@ -93,8 +94,7 @@ View::View(AppModel& m) : m_(m) {
         {Panel::effects, "Effects", "Autotune, layers, echo and reverb."},
         {Panel::special, "Special", "Deeper or higher, robot, phone line and wobble."},
         {Panel::devices, "Devices", "Microphone, headset and levels. You rarely need these after setting up."},
-        {Panel::options, "Options", "Starting with Windows, shortcut keys, how the app looks, and the set-up guide."},
-        {Panel::about, "About", "Who made the app and its art."}};
+        {Panel::options, "Options", "Starting with Windows, shortcut keys, how the app looks, and the set-up guide."}};
     for (auto& [panel, text, hint] : inner) inner_.push_back({panel, tab(text, hint, true, [this, p = panel] { open_panel(p); })});
     help_ = button("Setting up Discord, VRChat and Audacity, and what to do when something is wrong.", [this] { if (show_help) show_help(); });
     help_->text = "Help";
@@ -125,6 +125,9 @@ View::View(AppModel& m) : m_(m) {
     guide_in_label_ = label("Mic");
     guide_in_ = add<Meter>();
     delay_ = label("", Label::dim);
+    late_ = label("", Label::title);
+    late_->type = {10, true};
+    late_->align = Align::right;
 
     const auto main_slider = [this](const char* name, const char* hint, auto change) {
         Slider* x = add<Slider>();
@@ -214,7 +217,7 @@ View::View(AppModel& m) : m_(m) {
     }
     limiter_ = label("Always on. It stops the sound from getting too loud and distorting.", Label::dim);
 
-    old_ = check("Old look", "The dark blue look.", [this](bool v) { m_.set_look(v, m_.settings().segoe); });
+    old_ = check("Dark blue colours", "Dark blue instead of the usual grey and orange.", [this](bool v) { m_.set_look(v, m_.settings().segoe); });
     segoe_ = check("Newer font", "A more modern font, Segoe UI.", [this](bool v) { m_.set_look(m_.settings().old_look, v); });
     autostart_ = check("Start with Windows", "Opens the app, minimised, when you sign in. It carries on as you left it: if it was on, your mic is on.",
                        [this](bool v) { m_.set_autostart(v); });
@@ -336,7 +339,8 @@ void View::layout() {
     lines_.clear();
     const int left = M, right = width_ - M;
     put(strip_, {0, 0, width_, STRIP});
-    const int meter = std::clamp((width_ - 340) / 2, 120, 260), out = width_ - 12 - meter, in = out - 44 - meter;
+    const int late = 58, meter = std::clamp((width_ - 284) / 2, 120, 260), out = width_ - 12 - late - 6 - meter, in = out - 44 - meter;
+    put(late_, {width_ - 12 - late, 8, late, 18});
     put(in_label_, {in - 36, 8, 34, 18});
     put(in_, {in, 8, meter, 18});
     put(out_label_, {out - 34, 8, 32, 18});
@@ -355,8 +359,9 @@ void View::layout() {
     if (m_.guide()) { lay_guide(); return; }
     side_by_side({on_, mute_, bypass_, hear_}, left, right, buttons, 8, 42);
     bar_ = {0, bar, width_, BAR};
-    const int help = 64, each = (right - left - help - 20) / int(pages_.size());
-    for (size_t i = 0; i < pages_.size(); ++i) put(pages_[i].second, {left + int(i) * each, bar + 5, each - 3, BAR - 5});
+    const int help = 64, room = right - left - help - 16;
+    constexpr int PARTS[] = {5, 5, 5, 7, 5, 5};                  // of the width: one name is longer
+    for (int i = 0, from = 0; i < int(pages_.size()); from += PARTS[i++]) put(pages_[size_t(i)].second, {left + room * from / 32, bar + 5, room * PARTS[i] / 32 - 3, BAR - 5});
     put(help_, {right - help, bar + 6, help, BAR - 14});
     lay_page(m_.settings().panel, page);
     line(left, right, end);
@@ -387,8 +392,13 @@ int View::lay_page(Panel page, int y) {
     if (page == Panel::sounds) inside.assign(tabs_.begin(), tabs_.end());
     else for (auto& [panel, b] : inner_) if (top_of(panel) == top_of(page)) inside.push_back(b);
     if (!inside.empty()) {
-        side_by_side(inside, left, std::min(right, left + 104 * int(inside.size())), y - 4, 4, 30);
-        y += 26;
+        const size_t across = page == Panel::sounds ? 6 : inside.size();
+        for (size_t i = 0; i < inside.size(); i += across) {
+            const size_t end = std::min(inside.size(), i + across);
+            side_by_side({inside.begin() + long(i), inside.begin() + long(end)}, left, std::min(right, left + (right - left + 4) / 6 * int(across)), y - 4, 4, 30);
+            y += 30;
+        }
+        y -= 4;
         line(left, right, y);
     }
     switch (page) {
@@ -445,7 +455,9 @@ int View::lay_page(Panel page, int y) {
             put(voice_smooth_, {left + 150, y, 140, 22});
             y += 22 + 12;
             put(voice_text_, {left, y, right - left, 52});
-            y += 52;
+            y += 52 + 8;
+            if (!m_.can_change_voice()) put(page_, {left, y, 180, 34});
+            y += 34;
             break;
         }
         case Panel::pitch: {
@@ -649,8 +661,10 @@ bool View::sync() {
     in_->db = std::floor(m_.in_level() * 2) / 2;                   // half dB steps, so it is only drawn when it shows
     guide_in_->db = in_->db;
     out_->db = std::floor(m_.out_level() * 2) / 2;
-    delay_->text = !s.on ? "" : m_.monitoring() && st.monitor_delay_ms > 0 ? "You hear " + ms(st.monitor_delay_ms) + " late"
-                   : st.delay_ms > 0 ? "Delay " + ms(st.delay_ms) : "";
+    delay_->text = s.on && m_.monitoring() && st.monitor_delay_ms > 0 ? "You hear yourself " + ms(st.monitor_delay_ms) + " late" : "";
+    if (!s.on || st.delay_ms <= 0) late_ms_ = 0;
+    else if (std::abs(st.delay_ms - late_ms_) > 2) late_ms_ = st.delay_ms;          // it always moves a little, which is no news
+    late_->text = late_ms_ > 0 ? ms(late_ms_) : "-- ms";
     message_->text = m_.urgent() ? m_.message()
                      : hot_ && !hot_->hint.empty() ? hot_->hint
                      : !m_.message().empty() ? m_.message()

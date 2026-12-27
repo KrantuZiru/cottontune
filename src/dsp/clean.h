@@ -160,15 +160,21 @@ private:
     float gain_, room_ = -60;
 };
 
+// Settings that are worked out once per block of 64 samples, moved in a smooth line instead of in steps.
+inline void ease(float& v, float to) { v += 0.03f * (to - v); }
+
 // Evens out loud and quiet notes. One amount sets threshold, ratio and make-up together.
 class Compressor {
 public:
     void amount(float a) {
-        threshold_ = -30 * a;
-        slope_ = 1 - 1 / (1 + 3 * a);
-        makeup_ = 0.8f * cut(-12);
+        to_threshold_ = -30 * a;
+        to_slope_ = 1 - 1 / (1 + 3 * a);
     }
-    float next(float x) { return x * db_to_gain(makeup_ - cut(level(env_.next(x)))); }
+    float next(float x) {
+        ease(threshold_, to_threshold_);
+        ease(slope_, to_slope_);
+        return x * db_to_gain(0.8f * cut(-12) - cut(level(env_.next(x))));
+    }
 private:
     float cut(float db) const {                          // with a 6 dB soft knee
         const float over = db - threshold_;
@@ -176,7 +182,7 @@ private:
         return slope_ * (over >= 3 ? over : (over + 3) * (over + 3) / 12);
     }
     Follower env_{8, 120};
-    float threshold_ = 0, slope_ = 0, makeup_ = 0;
+    float threshold_ = 0, slope_ = 0, to_threshold_ = 0, to_slope_ = 0;
 };
 
 // Softens harsh "s" sounds by turning down only the 5-9 kHz band.
@@ -206,23 +212,27 @@ public:
         }
         for (auto& t : taps_) t = float(t / sum);
         amount(0);
+        drive_ = to_drive_; gain_ = to_gain_;
     }
     void amount(float a) {
-        drive_ = 0.5f + 3.5f * a;
-        bias_ = 0.15f * a;
-        offset_ = std::tanh(bias_);
+        to_drive_ = 0.5f + 3.5f * a;
+        to_bias_ = 0.15f * a;
         double part = 0;                                 // keep a normal singing level unchanged
-        for (int i = 0; i < 32; ++i) { const double s = std::sin(2 * PI_ * (i + 0.5) / 32); part += s * std::tanh(drive_ * 0.25 * s + bias_); }
-        gain_ = float(0.25 / (part / 16));
+        for (int i = 0; i < 32; ++i) { const double s = std::sin(2 * PI_ * (i + 0.5) / 32); part += s * std::tanh(to_drive_ * 0.25 * s + to_bias_); }
+        to_gain_ = float(0.25 / (part / 16));
     }
     float next(float x, float mix) {
         dry_[size_t(at_)] = x;
         const float dry = dry_[size_t((at_ + 32 - DELAY) % 32)];
         at_ = (at_ + 1) % 32;
+        ease(drive_, to_drive_);
+        ease(bias_, to_bias_);
+        ease(gain_, to_gain_);
+        const float offset = std::tanh(bias_);
         float y = 0;
         for (int half = 0; half < 2; ++half) {
             push(up_, up_at_, half ? 0.0f : 2 * x);
-            const float shaped = std::tanh(drive_ * fir(up_, up_at_) + bias_) - offset_;
+            const float shaped = std::tanh(drive_ * fir(up_, up_at_) + bias_) - offset;
             push(down_, down_at_, shaped);
             if (!half) y = fir(down_, down_at_);
         }
@@ -239,5 +249,5 @@ private:
     Line up_{}, down_{};
     int up_at_ = 0, down_at_ = 0, at_ = 0;
     std::array<float, 32> dry_{};
-    float drive_ = 1, bias_ = 0, offset_ = 0, gain_ = 1, dc_ = 0;
+    float drive_ = 1, bias_ = 0, gain_ = 1, to_drive_ = 1, to_bias_ = 0, to_gain_ = 1, dc_ = 0;
 };

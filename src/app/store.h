@@ -33,7 +33,7 @@ struct Sound {
 enum class Panel { sounds, adjust, voices, pitch, devices, about, options, clean, effects, special };
 inline Panel top_of(Panel p) {                 // the first page of its tab
     if (p == Panel::clean || p == Panel::effects || p == Panel::special) return Panel::adjust;
-    if (p == Panel::options || p == Panel::about) return Panel::devices;
+    if (p == Panel::options) return Panel::devices;
     return p;
 }
 

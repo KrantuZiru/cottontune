@@ -108,7 +108,7 @@ TEST(problems_with_hsvc_voices_are_explained) {
     const auto why = [&](const char* folder) { auto r = HsvcVoice::open(f, folder, 160, false, false); return r.index() ? std::get<1>(r).text : std::string("it opened"); };
     const auto has = [](const std::string& s, const char* part) { return s.find(part) != s.npos; };
     CHECK(has(why("build/no such folder"), "voice folder is missing"));
-    CHECK(has(why("tests/data"), "no parts for those"));                 // a voice folder from before HSVC
+    CHECK(has(why("tests/data"), "only has the parts for RVC"));                 // a voice folder from before HSVC
     if (!std::filesystem::exists("voice/hsvc_sing.txt")) throw SkipTest{"no voice folder"};
     CHECK(has(why("voice"), "different"));
     std::ifstream list("voice/hsvc_sing.txt");

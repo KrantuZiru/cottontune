@@ -17,14 +17,17 @@ public:
             s.high[0].lowpass(high, 0.54f); s.high[1].lowpass(high, 1.31f);
             s.last.lowpass(std::min(high * 1.5f, 16000.0f));
         }
-        drive_ = 1 + 24 * crunch * crunch;
+        to_drive_ = 1 + 24 * crunch * crunch;
         const float loud = 0.12f;                        // singing keeps its level
-        gain_ = loud / std::tanh(drive_ * loud);
-        rough_ = std::min(1.0f, crunch * 20);
+        to_gain_ = loud / std::tanh(to_drive_ * loud);
+        to_rough_ = std::min(1.0f, crunch * 20);
     }
     void next(float& l, float& r) {
         if (!want_ && mix_.value() == 0) return;
         const float m = mix_.next(want_ ? 1.0f : 0.0f);
+        ease(drive_, to_drive_);
+        ease(gain_, to_gain_);
+        ease(rough_, to_rough_);
         float* io[2] = {&l, &r};
         for (int c = 0; c < 2; ++c) {
             Side& s = side_[c];
@@ -38,7 +41,7 @@ private:
     Side side_[2];
     Fade mix_{20};
     Glide low_{20.0f / 64}, high_{20.0f / 64}, crunch_{20.0f / 64};
-    float drive_ = 1, gain_ = 1, rough_ = 0;
+    float drive_ = 1, gain_ = 1, rough_ = 0, to_drive_ = 1, to_gain_ = 1, to_rough_ = 0;
     bool want_ = false;
 };
 

@@ -113,10 +113,10 @@ bool read_line(Settings& s, std::string_view key, std::string_view v) {
     if (key == "space") return parse(v, s.space, -1, 100);
     if (key == "key_root") return parse(v, s.key_root, -1, 11);
     if (key == "key_minor") return parse(v, s.key_minor, 0, 1);
-    if (key == "old_look") return parse(v, s.old_look);
+    if (key == "dark_blue") return parse(v, s.old_look);
     if (key == "segoe") return parse(v, s.segoe);
     if (key == "headphone_note_seen") return parse(v, s.headphone_note_seen);
-    if (key == "more_open" || key == "pitch_open" || key == "columns") return true;      // from before there were tabs
+    if (key == "more_open" || key == "pitch_open" || key == "columns" || key == "old_look") return true;      // from before there were tabs
     if (key == "panel") { int p; return parse(v, p, 0, 9) && (s.panel = Panel(p), true); }
     if (key == "guide_done") return parse(v, s.guide_done);
     if (key.starts_with("edit.")) return set_value(s.edits, key.substr(5), v);
@@ -211,7 +211,7 @@ bool save(const std::filesystem::path& folder, const Settings& s) {
         o << "cable=" << escape(s.cable) << "\nmonitor=" << escape(s.monitor) << "\nmonitor_gain_db=" << number(s.monitor_gain_db)
           << "\nlow_delay=" << s.low_delay << "\non=" << s.on << "\nbypass=" << s.bypass << "\nsound=" << escape(s.sound)
           << "\npolish=" << s.polish << "\ntune=" << s.tune << "\nspace=" << s.space
-          << "\nkey_root=" << s.key_root << "\nkey_minor=" << s.key_minor << "\nold_look=" << s.old_look << "\nsegoe=" << s.segoe
+          << "\nkey_root=" << s.key_root << "\nkey_minor=" << s.key_minor << "\ndark_blue=" << s.old_look << "\nsegoe=" << s.segoe
           << "\nheadphone_note_seen=" << s.headphone_note_seen << "\npanel=" << int(s.panel) << "\nguide_done=" << s.guide_done << "\n";
         for (auto& [p, v] : s.edits) o << "edit." << info(p).name << "=" << number(v) << "\n";
         for (auto& [name, d] : s.mine) {

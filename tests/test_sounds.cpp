@@ -14,7 +14,7 @@ Resolved use(const char* name, int root = -1, const Values& edits = {}) {
 }
 
 TEST(table_values) {
-    CHECK(built_in().size() == 40);
+    CHECK(built_in().size() == 100);
     CHECK(built_in()[1].name == "Polished" && is_built_in("Dreamy") && !is_built_in("Mine"));
     const Values v = use("Polished").values;
     CHECK_NEAR(value(v, P::comp_amount), 0.48, 1e-4);
@@ -117,22 +117,30 @@ TEST(blank_name_refused) {
     Settings s;
     CHECK(!save_mine(s, "", Sound{}, {}) && !save_mine(s, " \t ", Sound{}, {}) && s.mine.empty());
 }
-TEST(switching_all_sounds_during_note_has_no_click) {
+namespace {
+void switching_has_no_click(int part) {                      // a quarter of the sounds each, so they run at the same time
     Params p;
     Chain c(p);
-    const Vec in = sine(261.6f, 6, -20);
+    const Vec in = sine(261.6f, 5.2f, -20);
     Vec all;
-    for (int k = 0; k < 30; ++k) {
-        for (auto& [id, v] : use(built_in()[size_t(k * 13 % 40)].name.c_str(), k % 3 ? 0 : -1).values) p.set(id, v);
+    for (int k = 0; k < 26; ++k) {
+        for (auto& [id, v] : use(built_in()[size_t((part * 25 + k) * 13 % 100)].name.c_str(), k % 3 ? 0 : -1).values) p.set(id, v);
         const Vec m = left(render(c, Vec(in.begin() + k * 9600, in.begin() + (k + 1) * 9600)).main);
         all.insert(all.end(), m.begin(), m.end());
     }
-    CHECK_OP(max_step(all), <=, 1.6f * peak(all) * 2 * 3.14159f * 330 / SR);
+    const auto step = [&](int from, int to) { return max_step(Vec(all.begin() + from, all.begin() + to)); };
+    for (int at = 9600; at < int(all.size()); at += 9600)    // hardly steeper than the sounds before and after it, which may be rough
+        CHECK_OP(step(at, at + 4800), <=, 1.8f * std::max(step(at - 4800, at), step(at + 4800, at + 9500)));
     CHECK_OP(peak(all), >=, 0.05);
 }
+}
+TEST(switching_sounds_has_no_click_1) { switching_has_no_click(0); }
+TEST(switching_sounds_has_no_click_2) { switching_has_no_click(1); }
+TEST(switching_sounds_has_no_click_3) { switching_has_no_click(2); }
+TEST(switching_sounds_has_no_click_4) { switching_has_no_click(3); }
 
 TEST(presets_come_in_groups_with_a_description) {
-    const std::vector<std::pair<std::string, int>> want = {{"Sing", 9}, {"Autotune", 6}, {"Space", 7}, {"Layers", 6}, {"Fun", 8}, {"Talk", 4}};
+    const std::vector<std::pair<std::string, int>> want = {{"Sing", 9}, {"Hip-hop", 12}, {"Pop hits", 12}, {"Rock & metal", 12}, {"Dance", 12}, {"Retro", 12}, {"Autotune", 6}, {"Space", 7}, {"Layers", 6}, {"Fun", 8}, {"Talk", 4}};
     std::vector<std::pair<std::string, int>> got;
     std::set<std::string> names;
     for (auto& b : built_in()) {
@@ -159,6 +167,20 @@ TEST(a_preset_says_when_it_needs_the_key) {
         CHECK(use(b.name.c_str(), 7).note.empty());
     }
 }
+TEST(style_presets_stay_in_the_song) {                       // whatever they do, the note is still the one you sing
+    const std::set<std::string> styles = {"Hip-hop", "Pop hits", "Rock & metal", "Dance", "Retro"};
+    std::set<std::string> same;
+    for (auto& b : built_in()) {
+        const Values v = use(b.name.c_str(), 0).values;
+        std::string sound;
+        for (auto& [p, x] : v) sound += std::to_string(x) + " ";
+        CHECK(same.insert(sound).second);                    // and no two are alike
+        if (!styles.contains(b.group)) continue;
+        CHECK(value(v, P::shift_keys) == 0);
+        CHECK((value(v, P::robot_on) == 1) == (b.name == "Techno voice"));
+        for (auto& [p, x] : b.sound.extra) CHECK(x >= info(p).min && x <= info(p).max);
+    }
+}
 TEST(talk_presets_never_tune) {
     for (auto& b : built_in()) if (std::string(b.group) == "Talk") CHECK(value(use(b.name.c_str()).values, P::tune_on) == 0);
 }
@@ -175,12 +197,28 @@ float loudness_then_silence(const Preset& b) {
     if (peak(Vec(out.end() - 4800, out.end())) != 0) fail_check(__FILE__, __LINE__, b.name + " never goes silent");
     return level_db(Vec(out.begin() + 9600, out.begin() + long(sung)));
 }
-void about_as_loud(const std::string& group) {           // one test for each group, so they run at the same time
+void about_as_loud(const std::string& group, int part = -1) {           // small tests, so they run at the same time
     const float usual = loudness_then_silence(*built_in("Natural"));
-    for (auto& b : built_in()) if (b.group == group)
+    int n = 0;
+    for (auto& b : built_in()) if (b.group == group && (part < 0 || n++ / 4 == part))
         if (const float d = loudness_then_silence(b) - usual; std::abs(d) > 6) fail_check(__FILE__, __LINE__, b.name + " is " + std::to_string(d) + " dB off");
 }
 }
+TEST(hip_hop_presets_are_about_as_loud_and_end_in_silence_1) { about_as_loud("Hip-hop", 0); }
+TEST(hip_hop_presets_are_about_as_loud_and_end_in_silence_2) { about_as_loud("Hip-hop", 1); }
+TEST(hip_hop_presets_are_about_as_loud_and_end_in_silence_3) { about_as_loud("Hip-hop", 2); }
+TEST(pop_presets_are_about_as_loud_and_end_in_silence_1) { about_as_loud("Pop hits", 0); }
+TEST(pop_presets_are_about_as_loud_and_end_in_silence_2) { about_as_loud("Pop hits", 1); }
+TEST(pop_presets_are_about_as_loud_and_end_in_silence_3) { about_as_loud("Pop hits", 2); }
+TEST(rock_presets_are_about_as_loud_and_end_in_silence_1) { about_as_loud("Rock & metal", 0); }
+TEST(rock_presets_are_about_as_loud_and_end_in_silence_2) { about_as_loud("Rock & metal", 1); }
+TEST(rock_presets_are_about_as_loud_and_end_in_silence_3) { about_as_loud("Rock & metal", 2); }
+TEST(dance_presets_are_about_as_loud_and_end_in_silence_1) { about_as_loud("Dance", 0); }
+TEST(dance_presets_are_about_as_loud_and_end_in_silence_2) { about_as_loud("Dance", 1); }
+TEST(dance_presets_are_about_as_loud_and_end_in_silence_3) { about_as_loud("Dance", 2); }
+TEST(retro_presets_are_about_as_loud_and_end_in_silence_1) { about_as_loud("Retro", 0); }
+TEST(retro_presets_are_about_as_loud_and_end_in_silence_2) { about_as_loud("Retro", 1); }
+TEST(retro_presets_are_about_as_loud_and_end_in_silence_3) { about_as_loud("Retro", 2); }
 TEST(sing_presets_are_about_as_loud_and_end_in_silence) { about_as_loud("Sing"); }
 TEST(autotune_presets_are_about_as_loud_and_end_in_silence) { about_as_loud("Autotune"); }
 TEST(space_presets_are_about_as_loud_and_end_in_silence) { about_as_loud("Space"); }

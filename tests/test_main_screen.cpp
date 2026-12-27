@@ -46,7 +46,7 @@ TEST(main_screen_stays_simple) {
 TEST(one_tab_at_a_time) {
     AppRig r;
     View v(*r.app);
-    const std::pair<const char*, Panel> all[] = {{"Adjust", Panel::adjust}, {"Voices", Panel::voices}, {"Pitch and key", Panel::pitch}, {"Settings", Panel::devices}, {"Sounds", Panel::sounds}};
+    const std::pair<const char*, Panel> all[] = {{"Adjust", Panel::adjust}, {"Voices", Panel::voices}, {"Pitch and key", Panel::pitch}, {"Settings", Panel::devices}, {"About", Panel::about}, {"Sounds", Panel::sounds}};
     for (auto [name, panel] : all) {
         click(v, name);
         CHECK(r.app->settings().panel == panel);
@@ -67,7 +67,13 @@ TEST(levels_always_show_at_the_top) {
         int n = 0;
         for (auto& c : v.controls()) if (auto* m = dynamic_cast<Meter*>(c.get()); m && m->visible && m->box.y + m->box.h <= 34) { ++n; CHECK_OP(m->db, >, -40); }
         CHECK(n == 2);
+        const Label* late = nullptr;                         // and beside them, how late others hear you
+        for (auto& c : v.controls()) if (auto* l = dynamic_cast<Label*>(c.get()); l && l->visible && l->box.y < 34 && l->text.ends_with(" ms")) late = l;
+        CHECK(late && std::atoi(late->text.c_str()) > 0 && late->box.x > find<Label>(v, "Out")->box.x + 100);
     }
+    r.app->set_guide(false);
+    r.app->set_on(false);
+    CHECK(shows(v, "-- ms"));
 }
 TEST(preset_texts_fit_their_tiles) {
     AppRig r;
@@ -127,7 +133,7 @@ TEST(many_saved_sounds_all_get_a_tile) {
     AppRig r;
     for (int i = 0; i < 30; ++i) r.app->save_sound("Sound " + std::to_string(i));
     View v(*r.app);
-    CHECK(count<Button>(v) >= 31 + 7 + 4 + 6);
+    CHECK(count<Button>(v) >= 31 + 12 + 4 + 7);
     const int before = v.height();
     for (int i = 0; i < 30; ++i) {
         Button* b = find<Button>(v, "Sound " + std::to_string(i));

@@ -281,8 +281,9 @@ void AppModel::set_voice_only(bool on) {
 }
 std::string AppModel::voice_text() const {
     if (s_.voice.empty()) {
-        if (!can_change_voice_) return "To change your voice, the app needs its \"voice\" folder next to Cottontune.exe. Put it there, then open the app again.";
-        return s_.voices.empty() ? "Your own voice. Press Load voice to use an RVC or HSVC voice file (.pth) instead." : "Your own voice. Choose another one next to Voice to sing in that one instead.";
+        if (!can_change_voice_) return "This is the small version, without the voice changer. Get the \"voice-changer\" download from the GitHub page, unpack it, and use that one instead. Your settings stay.";
+        std::error_code e;
+        return s_.voices.empty() ? std::string("Your own voice. Press Load voice to use an RVC ") + (std::filesystem::exists(voice_folder_ / "hsvc_sing.txt", e) ? "or HSVC " : "") + "voice file (.pth) instead." : "Your own voice. Choose another one next to Voice to sing in that one instead.";
     }
     switch (voice_state()) {
         case VoiceStage::loading: return "Loading voice... It takes a few seconds.";

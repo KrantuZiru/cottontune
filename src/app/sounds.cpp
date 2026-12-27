@@ -4,7 +4,8 @@
 
 namespace {
 constexpr int GENTLE = 50;                 // the most Tune gives without a key
-const char *const SING = "Sing", *const AUTOTUNE = "Autotune", *const SPACE = "Space", *const LAYERS = "Layers", *const FUN = "Fun", *const TALK = "Talk";
+const char *const SING = "Sing", *const HIPHOP = "Hip-hop", *const POP = "Pop hits", *const ROCK = "Rock & metal", *const DANCE = "Dance", *const RETRO = "Retro",
+           *const AUTOTUNE = "Autotune", *const SPACE = "Space", *const LAYERS = "Layers", *const FUN = "Fun", *const TALK = "Talk";
 constexpr float OCTAVE_INSTEAD = 0.35f;    // stands in for harmonies without a key
 
 std::string trim(const std::string& s) {
@@ -37,6 +38,71 @@ const std::vector<Preset>& built_in() {
         {SING, "Rock", "Gritty and loud, with a short echo.", {75, 20, 20, {{warmth_amount, 0.9f}, {comp_amount, 0.8f}, {echo_on, 1}, {echo_ms, 110}, {echo_repeat, 0.1f}, {echo_mix, 0.15f}}, false}},
         {SING, "R&B", "Smooth and warm, with soft doubles.", {60, 45, 35, {{eq_low, 1}, {eq_high, 1.5f}, {warmth_amount, 0.45f}, {layers_on, 1}, {doubles, 0.3f}}, false}},
         {SING, "Rap", "Dry, punchy and up front. No autotune.", {85, 0, 0, {{comp_amount, 0.8f}, {warmth_amount, 0.45f}}, false}},
+
+        {HIPHOP, "Boom bap", "Dry, warm and close, like nineties rap.", {80, 0, 6, {{comp_amount, 0.8f}, {warmth_amount, 0.6f}, {eq_high, 1}, {layers_on, 1}, {doubles, 0.12f}}, false}},
+        {HIPHOP, "Fast rap", "Tight and crisp, so every word cuts through.", {90, 0, 0, {{comp_amount, 0.9f}, {eq_low, -3}, {eq_high, 5}, {deess_amount, 0.75f}}, false}},
+        {HIPHOP, "Melodic rap", "Half sung, clearly tuned, with a soft echo.", {75, 85, 28, {{echo_on, 1}, {echo_ms, 330}, {echo_repeat, 0.25f}, {echo_mix, 0.14f}, {layers_on, 1}, {doubles, 0.25f}}, true}},
+        {HIPHOP, "Emo rap", "Hard tune with grit and a sad, wide room.", {65, 100, 55, {{warmth_amount, 0.8f}, {eq_high, 2}, {echo_on, 1}, {echo_ms, 300}, {echo_repeat, 0.3f}, {echo_mix, 0.15f}}, true}},
+        {HIPHOP, "Cloud rap", "Hazy and far away, floating in echo.", {50, 100, 85, {{eq_high, 1}, {echo_on, 1}, {echo_ms, 460}, {echo_repeat, 0.45f}, {echo_mix, 0.25f}, {layers_on, 1}, {doubles, 0.3f}}, true}},
+        {HIPHOP, "Rage rap", "Bright hard tune, pushed until it breaks up.", {85, 100, 22, {{eq_high, 5}, {phone_on, 1}, {phone_low, 90}, {phone_high, 11000}, {phone_crunch, 0.4f}, {layers_on, 1}, {doubles, 0.4f}}, true}},
+        {HIPHOP, "Drill", "Dark, cold and right in your ear.", {85, 25, 10, {{eq_low, 2}, {eq_high, -1}, {warmth_amount, 0.5f}, {layers_on, 1}, {octave, 0.15f}}, false}},
+        {HIPHOP, "West coast", "Laid-back and full, with low doubles.", {75, 0, 12, {{eq_low, 1.5f}, {eq_high, 2}, {layers_on, 1}, {doubles, 0.35f}, {octave, 0.2f}}, false}},
+        {HIPHOP, "Crunk", "A shouting crowd of you, loud and rough.", {90, 0, 12, {{warmth_amount, 1}, {layers_on, 1}, {doubles, 0.8f}, {octave, 0.3f}, {echo_on, 1}, {echo_ms, 95}, {echo_repeat, 0.1f}, {echo_mix, 0.2f}}, false}},
+        {HIPHOP, "Memphis tape", "Dark, worn-out tape from an old car stereo.", {70, 0, 18, {{shift_on, 1}, {shift_size, -2}, {phone_on, 1}, {phone_low, 130}, {phone_high, 4500}, {phone_crunch, 0.4f}, {layers_on, 1}, {octave, 0.2f}, {wobble_on, 1}, {wobble_ms, 1}, {wobble_hz, 0.6f}}, false}},
+        {HIPHOP, "Slowed", "Huge, sleepy and deep, but still on the note.", {60, 20, 40, {{shift_on, 1}, {shift_size, -5}, {eq_high, 0}, {layers_on, 1}, {octave, 0.55f}, {echo_on, 1}, {echo_ms, 480}, {echo_repeat, 0.35f}, {echo_mix, 0.2f}}, false}},
+        {HIPHOP, "Ad-libs", "Thin and echoing, for shouts behind the rap.", {70, 60, 35, {{phone_on, 1}, {phone_low, 450}, {phone_high, 7000}, {phone_crunch, 0.15f}, {layers_on, 1}, {doubles, 0.6f}, {echo_on, 1}, {echo_ms, 250}, {echo_repeat, 0.35f}, {echo_mix, 0.3f}}, true}},
+
+        {POP, "Chart pop", "Bright, tight and wide. Clearly tuned.", {80, 75, 22, {{eq_high, 5}, {layers_on, 1}, {doubles, 0.35f}}, true}},
+        {POP, "Whisper pop", "Very close and quiet, with soft doubles.", {70, 20, 12, {{comp_amount, 0.9f}, {eq_low, 1}, {eq_high, 4}, {reverb_size, 0.2f}, {layers_on, 1}, {doubles, 0.5f}}, false}},
+        {POP, "Stadium pop", "A big chorus with a hall and a long echo.", {70, 45, 60, {{reverb_size, 0.8f}, {echo_on, 1}, {echo_ms, 375}, {echo_repeat, 0.3f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.45f}}, false}},
+        {POP, "Bubblegum", "Sweet, bright and a little younger.", {75, 70, 20, {{shift_on, 1}, {shift_size, 2}, {eq_high, 5}, {layers_on, 1}, {doubles, 0.4f}}, true}},
+        {POP, "Hyperpop", "Tiny, shiny and tuned as hard as it goes.", {85, 100, 18, {{shift_on, 1}, {shift_size, 5}, {eq_high, 5}, {phone_on, 1}, {phone_low, 120}, {phone_high, 12000}, {phone_crunch, 0.25f}, {layers_on, 1}, {doubles, 0.6f}}, true}},
+        {POP, "K-pop", "Glossy and exact, with wide doubles.", {85, 80, 26, {{eq_low, -2}, {eq_high, 6}, {deess_amount, 0.75f}, {layers_on, 1}, {doubles, 0.45f}}, true}},
+        {POP, "J-pop", "Light, clear and quick, with a bright room.", {75, 70, 30, {{eq_low, -3}, {eq_high, 6}, {warmth_amount, 0.1f}, {reverb_size, 0.45f}, {layers_on, 1}, {doubles, 0.25f}}, true}},
+        {POP, "Modern R&B", "Silky tuning, warm lows and a lazy echo.", {65, 80, 42, {{eq_low, 1.5f}, {eq_high, 2}, {echo_on, 1}, {echo_ms, 400}, {echo_repeat, 0.3f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.35f}}, true}},
+        {POP, "Dark R&B", "High, lonely and wrapped in haze.", {55, 60, 78, {{eq_low, -2}, {eq_high, 2}, {reverb_size, 0.85f}, {echo_on, 1}, {echo_ms, 500}, {echo_repeat, 0.4f}, {echo_mix, 0.2f}}, true}},
+        {POP, "Reggaeton", "Punchy and tuned, with a short bounce.", {80, 90, 22, {{warmth_amount, 0.45f}, {echo_on, 1}, {echo_ms, 160}, {echo_repeat, 0.2f}, {echo_mix, 0.18f}, {layers_on, 1}, {doubles, 0.3f}}, true}},
+        {POP, "Afrobeats", "Smooth, warm and sunny, with light tuning.", {65, 70, 30, {{eq_low, 1}, {eq_high, 3}, {echo_on, 1}, {echo_ms, 280}, {echo_repeat, 0.25f}, {echo_mix, 0.12f}, {layers_on, 1}, {doubles, 0.25f}}, true}},
+        {POP, "Country", "Clear and honest, with a little slapback.", {65, 40, 18, {{eq_high, 3}, {echo_on, 1}, {echo_ms, 120}, {echo_repeat, 0.05f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.15f}}, false}},
+
+        {ROCK, "Arena rock", "Big and wide, over the heads of a crowd.", {80, 20, 48, {{warmth_amount, 0.8f}, {reverb_size, 0.75f}, {echo_on, 1}, {echo_ms, 380}, {echo_repeat, 0.25f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.5f}}, false}},
+        {ROCK, "Blues rock", "Warm tube grit with a quick echo.", {65, 0, 22, {{eq_low, 1}, {eq_high, 0}, {warmth_amount, 1}, {echo_on, 1}, {echo_ms, 130}, {echo_repeat, 0.1f}, {echo_mix, 0.2f}}, false}},
+        {ROCK, "Garage rock", "A cheap mic turned up far too loud.", {80, 0, 14, {{phone_on, 1}, {phone_low, 280}, {phone_high, 5000}, {phone_crunch, 0.6f}, {echo_on, 1}, {echo_ms, 105}, {echo_repeat, 0.1f}, {echo_mix, 0.2f}}, false}},
+        {ROCK, "Punk", "Raw, dry and in your face.", {90, 0, 6, {{comp_amount, 0.9f}, {eq_low, -3}, {eq_mid, 1}, {warmth_amount, 1}}, false}},
+        {ROCK, "Pop punk", "Tight, bright and doubled, in tune.", {85, 65, 14, {{eq_high, 5}, {warmth_amount, 0.6f}, {layers_on, 1}, {doubles, 0.6f}}, true}},
+        {ROCK, "Grunge", "Thick, murky and torn at the edges.", {70, 0, 20, {{eq_high, -1}, {phone_on, 1}, {phone_low, 100}, {phone_high, 6500}, {phone_crunch, 0.4f}, {layers_on, 1}, {doubles, 0.4f}}, false}},
+        {ROCK, "Shoegaze", "Soft and buried under a wall of reverb.", {45, 25, 100, {{eq_high, 0}, {reverb_mix, 0.55f}, {layers_on, 1}, {doubles, 0.8f}, {wobble_on, 1}, {wobble_ms, 1.5f}, {wobble_hz, 0.5f}}, false}},
+        {ROCK, "Psychedelic", "Swirling, with echoes that melt together.", {50, 0, 55, {{wobble_on, 1}, {wobble_ms, 3}, {wobble_hz, 0.7f}, {echo_on, 1}, {echo_ms, 290}, {echo_repeat, 0.5f}, {echo_mix, 0.3f}, {layers_on, 1}, {doubles, 0.5f}}, false}},
+        {ROCK, "Goth", "Deep and cold, in an empty crypt.", {60, 0, 75, {{shift_on, 1}, {shift_size, -2}, {eq_low, 2}, {eq_high, 0}, {reverb_size, 0.9f}, {echo_on, 1}, {echo_ms, 420}, {echo_repeat, 0.3f}, {echo_mix, 0.15f}}, false}},
+        {ROCK, "Nu metal", "Gritty, with a low double underneath.", {90, 0, 14, {{phone_on, 1}, {phone_low, 90}, {phone_high, 9000}, {phone_crunch, 0.45f}, {layers_on, 1}, {doubles, 0.4f}, {octave, 0.35f}}, false}},
+        {ROCK, "Metal scream", "Makes a shout sound like a full scream.", {100, 0, 25, {{comp_amount, 1}, {eq_high, 3}, {phone_on, 1}, {phone_low, 140}, {phone_high, 9000}, {phone_crunch, 0.85f}, {layers_on, 1}, {doubles, 0.6f}, {octave, 0.2f}}, false}},
+        {ROCK, "Death growl", "A growl from something three times your size.", {100, 0, 28, {{comp_amount, 1}, {shift_on, 1}, {shift_size, -6}, {phone_on, 1}, {phone_low, 60}, {phone_high, 5500}, {phone_crunch, 0.7f}, {layers_on, 1}, {doubles, 0.4f}, {octave, 0.7f}}, false}},
+
+        {DANCE, "Club autotune", "The sound that jumps from note to note.", {75, 100, 18, {{eq_high, 5}, {layers_on, 1}, {doubles, 0.25f}}, true}},
+        {DANCE, "House diva", "Strong and bright, in a big warm hall.", {75, 25, 48, {{eq_high, 4}, {reverb_size, 0.7f}, {echo_on, 1}, {echo_ms, 240}, {echo_repeat, 0.3f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.3f}}, false}},
+        {DANCE, "Eurodance", "Loud, shiny and tuned, like a nineties club.", {80, 75, 42, {{eq_low, -2}, {eq_high, 6}, {reverb_size, 0.65f}, {echo_on, 1}, {echo_ms, 220}, {echo_repeat, 0.25f}, {echo_mix, 0.15f}, {layers_on, 1}, {doubles, 0.6f}}, true}},
+        {DANCE, "Trance", "Weightless, with echoes that never seem to end.", {55, 45, 90, {{eq_low, -3}, {eq_high, 4}, {echo_on, 1}, {echo_ms, 435}, {echo_repeat, 0.55f}, {echo_mix, 0.3f}, {layers_on, 1}, {doubles, 0.3f}}, false}},
+        {DANCE, "Future bass", "Small, bright and stacked, with hard tuning.", {75, 100, 50, {{shift_on, 1}, {shift_size, 3}, {eq_high, 5}, {layers_on, 1}, {doubles, 0.8f}}, true}},
+        {DANCE, "Vocal chop", "A tiny voice that bounces around the beat.", {80, 100, 35, {{shift_on, 1}, {shift_size, 4}, {eq_low, -5}, {echo_on, 1}, {echo_ms, 125}, {echo_repeat, 0.55f}, {echo_mix, 0.4f}, {layers_on, 1}, {doubles, 0.3f}}, true}},
+        {DANCE, "Dubstep", "A big, broken machine voice.", {90, 100, 16, {{shift_on, 1}, {shift_size, -4}, {phone_on, 1}, {phone_low, 80}, {phone_high, 7500}, {phone_crunch, 0.55f}, {layers_on, 1}, {doubles, 0.3f}, {octave, 0.5f}}, true}},
+        {DANCE, "Drum and bass", "Airy and clean, with a quick echo.", {65, 40, 48, {{eq_low, -3}, {eq_high, 5}, {echo_on, 1}, {echo_ms, 172}, {echo_repeat, 0.45f}, {echo_mix, 0.25f}}, false}},
+        {DANCE, "Techno voice", "Cold and flat, on one low note.", {80, 0, 25, {{robot_on, 1}, {robot_note, 43}, {shift_on, 1}, {shift_size, -2}, {phone_on, 1}, {phone_low, 200}, {phone_high, 5000}, {phone_crunch, 0.3f}, {echo_on, 1}, {echo_ms, 230}, {echo_repeat, 0.45f}, {echo_mix, 0.25f}}, false}},
+        {DANCE, "Talk box", "A voice squeezed through a synth.", {85, 100, 12, {{shift_on, 1}, {shift_size, 2}, {phone_on, 1}, {phone_low, 250}, {phone_high, 3800}, {phone_crunch, 0.5f}, {layers_on, 1}, {doubles, 0.5f}}, true}},
+        {DANCE, "Synth choir", "Tuned harmonies, like chords. Needs the song's key.", {75, 100, 35, {{eq_high, 4}, {layers_on, 1}, {doubles, 0.4f}, {harm_up, 0.6f}, {harm_down, 0.6f}}, true}},
+        {DANCE, "Dub", "Warm, with deep echoes that keep rolling.", {60, 0, 35, {{eq_low, 2}, {eq_high, 0}, {warmth_amount, 0.6f}, {echo_on, 1}, {echo_ms, 560}, {echo_repeat, 0.6f}, {echo_mix, 0.4f}}, false}},
+
+        {RETRO, "Gramophone", "A crackly record from the twenties.", {50, 0, 12, {{phone_on, 1}, {phone_low, 550}, {phone_high, 2700}, {phone_crunch, 0.55f}, {wobble_on, 1}, {wobble_ms, 1.5f}, {wobble_hz, 1.3f}}, false}},
+        {RETRO, "Crooner", "Smooth and close, in front of a big band.", {60, 0, 28, {{eq_low, 2.5f}, {eq_high, -2}, {warmth_amount, 0.6f}, {reverb_size, 0.45f}}, false}},
+        {RETRO, "Fifties rock", "A hot mic with a snappy slapback.", {65, 0, 16, {{eq_low, -2}, {eq_high, 0}, {warmth_amount, 0.9f}, {phone_on, 1}, {phone_low, 130}, {phone_high, 7000}, {phone_crunch, 0.1f}, {echo_on, 1}, {echo_ms, 125}, {echo_repeat, 0.12f}, {echo_mix, 0.42f}}, false}},
+        {RETRO, "Doo-wop", "Street-corner harmonies. Needs the song's key.", {55, 40, 32, {{eq_high, -1}, {warmth_amount, 0.6f}, {reverb_size, 0.4f}, {layers_on, 1}, {harm_up, 0.45f}, {harm_down, 0.5f}, {octave, 0.25f}}, false}},
+        {RETRO, "Sixties pop", "Doubled, with a ringing echo chamber.", {60, 0, 50, {{warmth_amount, 0.7f}, {reverb_size, 0.5f}, {phone_on, 1}, {phone_low, 140}, {phone_high, 7500}, {phone_crunch, 0.05f}, {layers_on, 1}, {doubles, 0.7f}}, false}},
+        {RETRO, "Sixties soul", "Warm, rough and full of heart.", {75, 0, 30, {{eq_low, 1}, {eq_high, 0}, {warmth_amount, 1}, {reverb_size, 0.35f}}, false}},
+        {RETRO, "Soft rock", "Dry, velvet doubles from the seventies.", {60, 25, 12, {{eq_high, 1}, {warmth_amount, 0.5f}, {layers_on, 1}, {doubles, 0.75f}}, false}},
+        {RETRO, "Disco", "Bright and breathy, stacked for the dance floor.", {70, 25, 38, {{eq_low, -2}, {eq_high, 5}, {layers_on, 1}, {doubles, 0.65f}, {echo_on, 1}, {echo_ms, 125}, {echo_repeat, 0.1f}, {echo_mix, 0.12f}}, false}},
+        {RETRO, "Eighties ballad", "Huge, glossy reverb and a slow echo.", {70, 20, 78, {{eq_high, 5}, {reverb_size, 0.85f}, {echo_on, 1}, {echo_ms, 430}, {echo_repeat, 0.3f}, {echo_mix, 0.18f}, {layers_on, 1}, {doubles, 0.4f}}, false}},
+        {RETRO, "Synthwave", "Neon lights, a soft wobble and a long hall.", {65, 50, 62, {{eq_high, 3}, {wobble_on, 1}, {wobble_ms, 1.5f}, {wobble_hz, 0.8f}, {echo_on, 1}, {echo_ms, 350}, {echo_repeat, 0.35f}, {echo_mix, 0.2f}, {layers_on, 1}, {doubles, 0.6f}}, false}},
+        {RETRO, "New wave", "Cool and distant, with a sharp little echo.", {70, 0, 32, {{eq_low, -4}, {eq_high, 4}, {warmth_on, 0}, {echo_on, 1}, {echo_ms, 140}, {echo_repeat, 0.25f}, {echo_mix, 0.25f}, {layers_on, 1}, {doubles, 0.4f}}, false}},
+        {RETRO, "Cassette", "A worn home tape that wobbles a bit.", {50, 0, 14, {{warmth_amount, 0.7f}, {phone_on, 1}, {phone_low, 90}, {phone_high, 5500}, {phone_crunch, 0.2f}, {wobble_on, 1}, {wobble_ms, 2}, {wobble_hz, 0.9f}}, false}},
 
         {AUTOTUNE, "Gentle", "Nudges you onto the note.", {50, 25, 20, {}, false}},
         {AUTOTUNE, "Radio pop", "Clearly tuned, but still natural.", {70, 50, 25, {{layers_on, 1}, {doubles, 0.2f}}, false}},
