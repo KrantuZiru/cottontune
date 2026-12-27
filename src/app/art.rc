@@ -1,0 +1,2 @@
+#include "art.h"
+ART_KANATA10 BITMAP "../../art/kanata10.bmp"

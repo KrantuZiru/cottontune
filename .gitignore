@@ -1,0 +1,8 @@
+/build/
+/voice/
+*.exe
+*.lnk
+*.pth
+*.onnx
+!tests/data/*.pth
+/voices/

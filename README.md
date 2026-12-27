@@ -1,0 +1,77 @@
+# Cottontone
+
+A bunny with headphones that makes your voice sound good, live, in Discord, VRChat, Audacity or anything else that takes a microphone. For Windows.
+
+![The main window](screenshot.png)
+
+Pick a mic, pick a sound, sing. The app adds the effects and sends the result to [VB-CABLE](https://vb-audio.com/Cable/). Other programs then use **CABLE Output** as their microphone.
+
+- **40 sounds** in six groups: Sing, Autotune, Space, Layers, Fun and Talk. From a light polish to a cathedral, a choir, a robot or a monster.
+- **A set-up guide** takes you through the microphone, its level, your other programs and your headset the first time.
+- **Adjust** changes the sound you picked, with three sliders (Polish, Tune, Space) and every effect on its own. Your own versions are kept under **Mine**.
+- **Pitch and key** shows the note you're singing, how far off it is and how steady, before tuning and after it, with a graph of the last 8 seconds. **Listen to song** hears a song playing on your PC and tells you its key, so autotune can keep to the right notes.
+- **Voice** changes your voice into another one with an RVC or HSVC voice file (`.pth`), live. Each voice keeps its own pitch, and your real voice is never sent while one is chosen, except with **My real voice**. Only use voices of people who are fine with it.
+- **Hear myself** plays exactly what others hear into your headset.
+- **My real voice** sends your plain voice for normal talking, and **Mute** sends silence.
+- **Two noise gates**: one on your mic, and one at the end that sends full silence once you stop and the echo has faded.
+- **Any size:** drag the window's edges and everything in it grows, shrinks or moves side by side to fit.
+- **Start with Windows** and **Shortcut keys** (Ctrl+Alt+M mutes, Ctrl+Alt+B is My real voice, also inside a game) are off until you tick them.
+- It tells you when you sing while muted, or when your mic gives no sound at all. It remembers your microphones in order and switches when one is unplugged.
+
+It doesn't change Windows devices or volumes, or touch other audio programs. The app itself sends nothing over the internet. Microsoft's DirectML, which changing your voice uses, may send Microsoft usage information, according to its licence. Settings are kept in `%APPDATA%\Cottontone`. **Start with Windows** adds one entry to your own list of start-up apps, and takes it away again.
+
+## Set up
+
+1. Build the app (see below). There is no ready-made download yet.
+2. Run `Cottontone.exe` and follow the guide. It also helps you get VB-CABLE.
+3. In Discord or VRChat, choose **CABLE Output** as the microphone and turn off noise suppression, which cuts out singing and reverb.
+
+**Help** in the app has the details for each program.
+
+## Good to know
+
+- Use headphones with **Hear myself**. Speakers feed back into the mic.
+- Autotune adds 32 ms, because it has to hear a note before it can correct it. **Low delay (no autotune)** skips that in your own ears only.
+- Wireless headsets add their own delay, which the app can't see or shorten.
+- With no key chosen, autotune goes to the nearest note and stays gentle. Harmonies need a key.
+- **Listen to song** listens to one program for 20 to 30 seconds, only after you press it, and saves nothing. The key can be wrong, and is never set without you.
+- Changing your voice needs a graphics card and about 1.3 GB of its memory. It adds a delay of about 140 ms on **Quick** and 230 ms on **Balanced**, for about 180 and 270 ms in all. These figures come from tests without sound devices. An HSVC voice needs about 2 GB, and adds about 190 ms on **Quick** and 310 ms on **Balanced**, for about 230 and 350 ms in all. HSVC voices have not been tried with real devices yet, and neither kind has been measured with a game running.
+- The app reads only the numbers in a `.pth` file. It never runs anything in it.
+
+## Measured
+
+With an earlier version, on a real PC on 2026-12-26: a 16-minute session with autotune on, a wireless headset and VB-CABLE. The app works these delays out from its own buffers and what Windows reports. They leave out the headset's wireless delay.
+
+| | Measured | Target |
+|---|---|---|
+| Delay to other programs | 71-73 ms; 55 ms before the app kept more sound ready at the cable, which stops gaps | 50 ms, missed |
+| Delay in **Hear myself** | 85-87 ms | |
+| Short dropouts | 6 in the first 21 minutes, most of them only in the headset | 0, missed |
+
+The app now keeps the extra sound a busy headset turns out to need, instead of giving it back too soon. That is tested on simulated devices only so far.
+
+Finding a song's key is tested on 192 made-up songs it wasn't adjusted for. It got the right notes in 191 and named the exact key in 152. The rest were mostly the relative key (such as C major for A minor), which has the same notes. Listening to a real program works, but the guesses have not been checked against real songs with a known key yet.
+
+Sleep and wake: after a 6-second sleep the voice came back by itself. A longer sleep has not been tried, and **Low delay** has not been measured on real devices.
+
+Drawing the window took about 6% of one processor core while you sing, on simulated devices. That was before the window was simplified, with everything in it showing. It draws 30 pictures a second, never more than 60, and none while minimised.
+
+## Art
+
+<img src="art/kanata10.png" width="330" alt="A white and blue robot character with a visor and long ears, waving. Signed Kanata10.">
+
+Drawn by **Kanata10**, and shown in the app under **About**. The drawing belongs to the artist. Please ask them before you use it anywhere else.
+
+## Build
+
+Needs [w64devkit](https://github.com/skeeto/w64devkit) in `..\_toolchain\w64devkit`, next to this folder. Changing the voice also needs the `voice` folder next to the app (ONNX Runtime, DirectML and the model outlines). It isn't in this repository. `tools/make_templates.py` makes the outlines for RVC voices and `tools/make_hsvc.py` the parts for HSVC voices. Without the folder, everything else still works.
+
+```
+.\build.ps1          # makes Cottontone.exe
+.\build.ps1 -Test    # and runs the tests, on simulated devices
+.\make_shortcut.ps1  # adds it to the Start Menu
+```
+
+`build\tests.exe --soak 60` runs an hour of sound with every effect on.
+
+The licences of the parts it builds on are in [docs/licences.md](docs/licences.md).
