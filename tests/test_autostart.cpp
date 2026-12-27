@@ -4,17 +4,17 @@
 
 namespace {
 struct Key {                                     // a corner of the registry of our own, never the real list
-    std::wstring name = L"Software\\CottontoneTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetCurrentThreadId());
+    std::wstring name = L"Software\\CottontuneTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetCurrentThreadId());
     ~Key() { RegDeleteTreeW(HKEY_CURRENT_USER, name.c_str()); }
-    AutoStart start(const std::wstring& command = L"\"C:\\My apps\\Cottontone.exe\" --startup") const { return {command, name}; }
+    AutoStart start(const std::wstring& command = L"\"C:\\My apps\\Cottontune.exe\" --startup") const { return {command, name}; }
     std::wstring value() const {
         wchar_t b[300]{};
         DWORD n = sizeof b;
-        return RegGetValueW(HKEY_CURRENT_USER, (name + L"\\Run").c_str(), L"Cottontone", RRF_RT_REG_SZ, nullptr, b, &n) ? L"" : b;
+        return RegGetValueW(HKEY_CURRENT_USER, (name + L"\\Run").c_str(), L"Cottontune", RRF_RT_REG_SZ, nullptr, b, &n) ? L"" : b;
     }
     void task_manager(BYTE first) const {        // 2 = allowed, 3 = switched off
         const BYTE b[12] = {first};
-        RegSetKeyValueW(HKEY_CURRENT_USER, (name + L"\\Explorer\\StartupApproved\\Run").c_str(), L"Cottontone", REG_BINARY, b, sizeof b);
+        RegSetKeyValueW(HKEY_CURRENT_USER, (name + L"\\Explorer\\StartupApproved\\Run").c_str(), L"Cottontune", REG_BINARY, b, sizeof b);
     }
 };
 Check* box(View& v) {
@@ -44,14 +44,14 @@ TEST(task_manager_can_switch_it_off) {
 }
 TEST(a_moved_app_is_not_on) {                    // Windows would start the one in the old place
     Key k;
-    k.start(L"\"D:\\Old\\Cottontone.exe\" --startup").set(true);
+    k.start(L"\"D:\\Old\\Cottontune.exe\" --startup").set(true);
     CHECK(!k.start().on());
     CHECK(k.start().set(true) && k.start().on());
 }
 TEST(start_with_windows_box) {
     Key k;
     AppRig r;
-    r.app->set_panel(Panel::setup);
+    r.app->set_panel(Panel::options);
     {
         View v(*r.app);
         CHECK(box(v) && !box(v)->enabled);       // simulated devices and tests: nothing to start
@@ -93,14 +93,14 @@ TEST(devices_that_come_late_are_found) {         // right after signing in, Wind
 }
 
 TEST(start_with_windows_moves_to_the_new_name) {
-    for (BYTE state : {BYTE(2), BYTE(3)}) {                  // allowed, and switched off in Task Manager
+    for (const wchar_t* name : {L"Krantu Voice", L"Cottontone"}) for (BYTE state : {BYTE(2), BYTE(3)}) {      // allowed, and switched off in Task Manager
         Key k;
         const std::wstring run = k.name + L"\\Run", old = L"\"C:\\My apps\\Krantu Voice.exe\" --startup";
-        RegSetKeyValueW(HKEY_CURRENT_USER, run.c_str(), L"Krantu Voice", REG_SZ, old.c_str(), DWORD((old.size() + 1) * 2));
-        RegSetKeyValueW(HKEY_CURRENT_USER, (k.name + L"\\Explorer\\StartupApproved\\Run").c_str(), L"Krantu Voice", REG_BINARY, &state, 1);
+        RegSetKeyValueW(HKEY_CURRENT_USER, run.c_str(), name, REG_SZ, old.c_str(), DWORD((old.size() + 1) * 2));
+        RegSetKeyValueW(HKEY_CURRENT_USER, (k.name + L"\\Explorer\\StartupApproved\\Run").c_str(), name, REG_BINARY, &state, 1);
         k.start().bring_along();
         CHECK(k.start().on() == (state == 2));
-        CHECK(RegGetValueW(HKEY_CURRENT_USER, run.c_str(), L"Krantu Voice", RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_FILE_NOT_FOUND);
+        CHECK(RegGetValueW(HKEY_CURRENT_USER, run.c_str(), name, RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_FILE_NOT_FOUND);
         k.start().set(false);
         k.start().bring_along();                             // nothing left to bring
         CHECK(!k.start().on());

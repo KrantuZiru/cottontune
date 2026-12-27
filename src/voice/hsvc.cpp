@@ -80,7 +80,7 @@ std::optional<Converter::Flow> HsvcVoice::flow() const {
 std::variant<std::unique_ptr<HsvcVoice>, LoadError> HsvcVoice::open(const VoiceFile& f, const fs::path& folder, int chunk_ms, bool hears_further, bool on_card) {
     try {
         if (!fs::is_directory(folder)) refuse(std::string("The voice folder is missing.") + REINSTALL);
-        if (!fs::exists(folder / "hsvc_sing.txt")) refuse("This is an HSVC voice, and the voice folder has no parts for those yet. Copy the newest voice folder next to Cottontone.exe.");
+        if (!fs::exists(folder / "hsvc_sing.txt")) refuse("This is an HSVC voice, and the voice folder has no parts for those yet. Copy the newest voice folder next to Cottontune.exe.");
         auto card = std::make_unique<Card>(folder, on_card);             // first: it loads ONNX Runtime, which the rest needs
         auto d = std::make_unique<Impl>();
         d->card = std::move(card);

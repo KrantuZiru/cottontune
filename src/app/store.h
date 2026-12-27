@@ -29,7 +29,13 @@ struct Sound {
     bool operator==(const Sound&) const = default;
 };
 
-enum class Panel { closed, adjust, voices, pitch, setup, about };       // what the main screen can open
+// The pages. Some share a tab, and have tabs of their own inside it: see top_of. Saved as numbers, so new ones go at the end.
+enum class Panel { sounds, adjust, voices, pitch, devices, about, options, clean, effects, special };
+inline Panel top_of(Panel p) {                 // the first page of its tab
+    if (p == Panel::clean || p == Panel::effects || p == Panel::special) return Panel::adjust;
+    if (p == Panel::options || p == Panel::about) return Panel::devices;
+    return p;
+}
 
 struct Settings {
     std::vector<Mic> mics;                 // in order of preference
@@ -42,7 +48,7 @@ struct Settings {
     std::map<std::string, Sound> mine;
     int key_root = -1, key_minor = 0;
     float zoom = 1;                        // of the window, on top of the monitor's own scale
-    int width = 0, columns = 1;            // of the window: units (0 = the usual width), side by side or not
+    int width = 0;                         // of the window, in units (0 = the usual width)
     bool placed = false;                   // the window has been somewhere: its top left corner, in screen pixels
     int x = 0, y = 0;
     bool on_top = false, shortcuts = false;
@@ -51,7 +57,7 @@ struct Settings {
     bool voice_smooth = false;             // "Smoother words"
     bool voice_only = true;                // "Ignore noises"
     int voice_speed = 0;                   // 0 Quick, 1 Balanced, 2 Steady
-    Panel panel = Panel::closed;                  // the drawer that is open
+    Panel panel = Panel::sounds;                  // the page that is open
     bool guide_done = false;               // the first-time guide has been seen
     bool old_look = false, segoe = false, headphone_note_seen = false;
     bool operator==(const Settings&) const = default;

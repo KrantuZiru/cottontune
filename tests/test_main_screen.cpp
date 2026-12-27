@@ -1,4 +1,5 @@
-// The main screen, its drawers and the first-time guide, driven by clicks.
+// The tabs and the first-time guide, driven by clicks.
+#include "app/effects.h"
 #include "app/guide.h"
 #include "app/sounds.h"
 #include "app/view.h"
@@ -34,34 +35,50 @@ TEST(every_preset_can_be_picked) {
         click(v, b.name);
         CHECK(r.app->settings().sound == b.name && !r.app->edited());
         CHECK(find<Button>(v, b.name)->on);
-        CHECK(shows(v, b.about) || !r.app->note().empty());
+        CHECK(find<Button>(v, b.name)->detail == b.about);
     }
 }
 TEST(main_screen_stays_simple) {
     AppRig r;
     View v(*r.app);
-    CHECK(count<Slider>(v) == 0 && count<Check>(v) == 0 && count<Drop>(v) == 1 && count<Meter>(v) == 0);
-    CHECK(v.height() <= 500);
+    CHECK(count<Slider>(v) == 0 && count<Check>(v) == 0 && count<Drop>(v) == 0 && count<Meter>(v) == 2);
 }
-TEST(one_drawer_at_a_time) {
+TEST(one_tab_at_a_time) {
     AppRig r;
     View v(*r.app);
-    const std::pair<const char*, Panel> all[] = {{"Adjust", Panel::adjust}, {"Voices", Panel::voices}, {"Pitch and key", Panel::pitch}, {"Settings", Panel::setup}, {"About", Panel::about}};
+    const std::pair<const char*, Panel> all[] = {{"Adjust", Panel::adjust}, {"Voices", Panel::voices}, {"Pitch and key", Panel::pitch}, {"Settings", Panel::devices}, {"Sounds", Panel::sounds}};
     for (auto [name, panel] : all) {
         click(v, name);
         CHECK(r.app->settings().panel == panel);
-        for (auto [other, _] : all) CHECK(find<Button>(v, other)->on == (std::string(other) == name));
+        for (auto [other, _] : all) CHECK(find<Tab>(v, other)->on == (std::string(other) == name));
+        CHECK((find<Button>(v, "Polished") != nullptr) == (panel == Panel::sounds));       // the presets are only on their own tab
     }
-    click(v, "About");
-    CHECK(r.app->settings().panel == Panel::closed);
 }
-TEST(drawer_opens_beside_or_below) {
+TEST(levels_always_show_at_the_top) {
     AppRig r;
-    r.app->set_panel(Panel::setup);
+    r.fake->feed("mic", voice(220, 1));
+    r.app->set_on(true);
+    r.run(1);
     View v(*r.app);
-    CHECK(find<Button>(v, "Set mic level")->box.y > find<Button>(v, "Help")->box.y);
-    v.arrange(View::WIDE, 2);
-    CHECK(find<Button>(v, "Set mic level")->box.x > find<Button>(v, "Help")->box.x + 100 && v.height() < 520);
+    for (int open = 0; open < 11; ++open) {                  // every page, and then the guide
+        r.app->set_panel(Panel(open % 10));
+        r.app->set_guide(open == 10);
+        v.sync();
+        int n = 0;
+        for (auto& c : v.controls()) if (auto* m = dynamic_cast<Meter*>(c.get()); m && m->visible && m->box.y + m->box.h <= 34) { ++n; CHECK_OP(m->db, >, -40); }
+        CHECK(n == 2);
+    }
+}
+TEST(preset_texts_fit_their_tiles) {
+    AppRig r;
+    View v(*r.app);
+    const HDC dc = CreateCompatibleDC(nullptr);
+    for (auto& b : built_in()) {
+        click(v, b.group);
+        const Button* t = find<Button>(v, b.name);
+        for (bool segoe : {false, true}) CHECK_OP(Canvas(dc, 1, KRANTU, segoe).text_height(t->detail, t->box.w - 2 * DETAIL_MARGIN, {8}), <=, t->box.h - 35);
+    }
+    DeleteDC(dc);
 }
 TEST(picking_a_preset_keeps_the_voice) {
     AppRig r;
@@ -83,7 +100,9 @@ TEST(a_harmony_preset_offers_the_key) {
     CHECK(r.app->settings().panel == Panel::pitch);
     r.app->set_key(2, false);
     v.sync();
-    CHECK(!find<Button>(v, "Choose key") && shows(v, "Every layer at once"));
+    CHECK(!find<Button>(v, "Choose key"));
+    click(v, "Sounds");
+    CHECK(!find<Button>(v, "Choose key"));
 }
 TEST(saving_from_the_tiles) {
     AppRig r;
@@ -108,14 +127,14 @@ TEST(many_saved_sounds_all_get_a_tile) {
     AppRig r;
     for (int i = 0; i < 30; ++i) r.app->save_sound("Sound " + std::to_string(i));
     View v(*r.app);
-    CHECK(count<Button>(v) >= 31 + 7 + 4 + 5);
-    const int before = v.shape();
+    CHECK(count<Button>(v) >= 31 + 7 + 4 + 6);
+    const int before = v.height();
     for (int i = 0; i < 30; ++i) {
         Button* b = find<Button>(v, "Sound " + std::to_string(i));
         CHECK(b && b->box.y + b->box.h <= v.height());
     }
     click(v, "Sing");
-    CHECK(v.shape() != before);                              // the window follows
+    CHECK(v.height() < before);                              // the window follows
 }
 TEST(guide_is_for_new_people) {
     Temp t;
@@ -134,8 +153,9 @@ TEST(guide_is_for_new_people) {
 }
 TEST(guide_goes_through_setting_up) {
     AppRig r;
-    r.app->set_panel(Panel::setup);
     View v(*r.app);
+    click(v, "Settings");
+    click(v, "Options");
     click(v, "Set-up guide");
     CHECK(shows(v, "Step 1 of 4") && !find<Button>(v, "Back") && !find<Button>(v, "Polished"));
     click(v, "TURN ON");
@@ -195,6 +215,7 @@ TEST(about_shows_the_art_with_its_artist) {
     std::wstring page;
     v.open_page = [&](const wchar_t* p) { page = p; };
     CHECK(!shows(v, "Kanata10"));
+    click(v, "Settings");
     click(v, "About");
     CHECK(shows(v, "Art by Kanata10") && count<ArtCard>(v) == 1);
     for (auto& c : v.controls()) if (auto* p = dynamic_cast<ArtCard*>(c.get())) CHECK(p->visible && p->bitmap && p->wide == 661 && p->high == 800);
@@ -208,4 +229,27 @@ TEST(about_shows_the_art_with_its_artist) {
     DeleteDC(dc);
     r.relaunch();
     CHECK(r.app->settings().panel == Panel::about);
+}
+
+TEST(tabs_inside_a_tab) {
+    AppRig r;
+    View v(*r.app);
+    CHECK(!find<Button>(v, "Devices"));
+    click(v, "Settings");
+    CHECK(find<Button>(v, "Set mic level") && !shows(v, "Kanata10") && !find<Check>(v, "Shortcut keys"));
+    click(v, "Options");
+    CHECK(!find<Button>(v, "Set mic level") && find<Check>(v, "Shortcut keys") && find<Button>(v, "Settings")->on);
+    click(v, "Settings");                                    // already there, so nothing moves
+    CHECK(r.app->settings().panel == Panel::options);
+    click(v, "Adjust");
+    CHECK(count<Slider>(v) == 3 && count<Check>(v) == 0);
+    int switches = 0;
+    for (const char* tab : {"Clean-up", "Effects", "Special"}) {
+        click(v, tab);
+        CHECK(find<Button>(v, tab)->on && find<Button>(v, "Adjust")->on);
+        switches += count<Check>(v);
+    }
+    int all = 0;
+    for (auto& g : effect_groups()) for (auto& row : g.rows) all += row.on.has_value();
+    CHECK(switches == all);                                  // nothing got lost between the tabs
 }

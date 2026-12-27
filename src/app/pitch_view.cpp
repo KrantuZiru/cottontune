@@ -23,7 +23,8 @@ std::string how_close(float cents) {
 }
 
 void NoteBox::paint(Canvas& c, bool) {
-    c.fill(box, c.t.panel);
+    c.fill(this->box, c.t.panel);
+    const Box box{this->box.x, this->box.y + std::max(0, (this->box.h - 184) / 2), this->box.w, 184};
     c.text({box.x + 4, box.y + 5, box.w - 8, 16}, title, c.t.dim, {9}, Align::center);
     constexpr int TOP = 16;                      // under the title
     const auto row = [&](int y, int h) { return Box{box.x + 6, box.y + TOP + y, box.w - 12, h}; };
@@ -62,13 +63,22 @@ void NoteBox::paint(Canvas& c, bool) {
 bool PitchGraph::empty() const { return std::none_of(trail.begin(), trail.end(), [](float m) { return m > 0; }); }
 
 void PitchGraph::follow() {
-    std::vector<float> v;                        // the last 2.5 seconds
-    for (size_t i = trail.size() - std::min<size_t>(trail.size(), 250); i < trail.size(); ++i) if (trail[i] > 0) v.push_back(trail[i]);
-    if (v.empty()) return;
-    std::nth_element(v.begin(), v.begin() + long(v.size() / 2), v.end());
-    const float m = v[v.size() / 2], edge = SPAN * 0.22f;
-    const float way = m - SPAN / 2 - low;
-    if (m < low + edge || m > low + SPAN - edge) moving = true;
+    const auto usual = [](const std::vector<float>& t) {         // over the last 2.5 seconds; 0 = nothing
+        std::vector<float> v;
+        for (size_t i = t.size() - std::min<size_t>(t.size(), 250); i < t.size(); ++i) if (t[i] > 0) v.push_back(t[i]);
+        if (v.empty()) return 0.0f;
+        std::nth_element(v.begin(), v.begin() + long(v.size() / 2), v.end());
+        return v[v.size() / 2];
+    };
+    const float sung = usual(trail), heard = usual(tuned);
+    if (sung <= 0 && heard <= 0) return;
+    const float bottom = sung <= 0 ? heard : heard <= 0 ? sung : std::min(sung, heard), top = std::max(sung, heard);
+    const float want = std::clamp((top - bottom) * 2, SPAN, 60.0f);           // a new voice can be far from the real one
+    if (want > span + 0.5f || want < span - 4) resizing = true;
+    if (std::abs(want - span) < 0.1f) { resizing = false; span = want; }
+    if (resizing) { const float by = (want - span) * 0.12f; span += by; low -= by / 2; }
+    const float way = (top + bottom - span) / 2 - low, edge = span * 0.22f;
+    if (bottom < low + edge || top > low + span - edge) moving = true;
     if (std::abs(way) < 0.3f) moving = false;    // once it moves it goes all the way, so it doesn't creep along the edge
     if (moving) low += way * 0.12f;
 }
@@ -78,15 +88,17 @@ void PitchGraph::paint(Canvas& c, bool) {
     const uint32_t back = c.t.bevel ? 0x262626 : 0x12141a, dark = c.t.bevel ? 0x202020 : 0x171a22;
     const uint32_t line = c.t.bevel ? 0x323232 : 0x262a35, strong = c.t.bevel ? 0x4a4a4a : 0x3a4050, side = c.t.bevel ? 0x2e2e2e : 0x171a21;
     const Box in{box.x + NAMES, box.y, box.w - NAMES, box.h};
-    const auto y_of = [&](float m) { return float(box.y) + float(box.h) * (1 - (m - low) / SPAN); };
+    const auto y_of = [&](float m) { return float(box.y) + float(box.h) * (1 - (m - low) / span); };
     c.clip(box);
     c.fill(box, back);
     c.fill({box.x, box.y, NAMES, box.h}, side);
-    for (int n = int(std::floor(low)) - 1; n <= int(std::ceil(low + SPAN)) + 1; ++n) {
+    for (int n = int(std::floor(low)) - 1; n <= int(std::ceil(low + span)) + 1; ++n) {
         const int top = int(std::lround(y_of(float(n) + 0.5f))), bottom = int(std::lround(y_of(float(n) - 0.5f)));
         if (black_key(n)) c.fill({in.x, top, in.w, bottom - top}, dark);
         c.fill({in.x, bottom, in.w, 1}, n % 12 == 0 ? strong : line);
-        if (!black_key(n) && n % 12 != 4 && n % 12 != 11) c.text({box.x, (top + bottom) / 2 - 8, NAMES - 5, 16}, note_name(n), n % 12 == 0 ? c.t.text : c.t.dim, {8, n % 12 == 0}, Align::right);
+        const int name = (top + bottom) / 2 - 8;
+        const bool room = float(box.h) / span >= 8, whole = name >= box.y && name + 16 <= box.y + box.h;
+        if (whole && (n % 12 == 0 || n % 12 == 7 || (room && !black_key(n) && n % 12 != 4 && n % 12 != 11))) c.text({box.x, name, NAMES - 5, 16}, note_name(n), n % 12 == 0 ? c.t.text : c.t.dim, {8, n % 12 == 0}, Align::right);
     }
     c.clip(in);
     const float step = float(in.w - 6) / POINTS;

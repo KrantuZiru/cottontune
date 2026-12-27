@@ -2,7 +2,8 @@
 #include <windows.h>
 
 namespace {
-constexpr wchar_t NAME[] = L"Cottontone", OLD_NAME[] = L"Krantu Voice";
+constexpr wchar_t NAME[] = L"Cottontune";
+constexpr const wchar_t* OLD_NAMES[] = {L"Cottontone", L"Krantu Voice"};
 std::wstring list(const AutoStart& a) { return a.key + L"\\Run"; }
 std::wstring switched_off(const AutoStart& a) { return a.key + L"\\Explorer\\StartupApproved\\Run"; }       // Task Manager's own list
 bool is_off(const AutoStart& a, const wchar_t* name) {
@@ -31,8 +32,11 @@ bool AutoStart::set(bool want) const {
            !RegSetKeyValueW(HKEY_CURRENT_USER, list(*this).c_str(), NAME, REG_SZ, command.c_str(), DWORD((command.size() + 1) * sizeof(wchar_t)));
 }
 void AutoStart::bring_along() const {
-    if (command.empty() || RegGetValueW(HKEY_CURRENT_USER, list(*this).c_str(), OLD_NAME, RRF_RT_ANY, nullptr, nullptr, nullptr)) return;
-    if (!is_off(*this, OLD_NAME) && !set(true)) return;
-    RegDeleteKeyValueW(HKEY_CURRENT_USER, list(*this).c_str(), OLD_NAME);
-    RegDeleteKeyValueW(HKEY_CURRENT_USER, switched_off(*this).c_str(), OLD_NAME);
+    if (command.empty()) return;
+    for (const wchar_t* old : OLD_NAMES) {
+        if (RegGetValueW(HKEY_CURRENT_USER, list(*this).c_str(), old, RRF_RT_ANY, nullptr, nullptr, nullptr)) continue;
+        if (!is_off(*this, old) && !set(true)) continue;
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, list(*this).c_str(), old);
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, switched_off(*this).c_str(), old);
+    }
 }

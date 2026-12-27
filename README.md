@@ -1,4 +1,4 @@
-# Cottontone
+# Cottontune
 
 A bunny with headphones that makes your voice sound good, live, in Discord, VRChat, Audacity or anything else that takes a microphone. For Windows.
 
@@ -6,24 +6,24 @@ A bunny with headphones that makes your voice sound good, live, in Discord, VRCh
 
 Pick a mic, pick a sound, sing. The app adds the effects and sends the result to [VB-CABLE](https://vb-audio.com/Cable/). Other programs then use **CABLE Output** as their microphone.
 
-- **40 sounds** in six groups: Sing, Autotune, Space, Layers, Fun and Talk. From a light polish to a cathedral, a choir, a robot or a monster.
+- **40 sounds** in six groups, on the first tab: Sing, Autotune, Space, Layers, Fun and Talk. From a light polish to a cathedral, a choir, a robot or a monster.
 - **A set-up guide** takes you through the microphone, its level, your other programs and your headset the first time.
-- **Adjust** changes the sound you picked, with three sliders (Polish, Tune, Space) and every effect on its own. Your own versions are kept under **Mine**.
+- **Adjust** changes the sound you picked, with three sliders (Polish, Tune, Space) or every effect on its own, in tabs. Your own versions are kept under **Mine**.
 - **Pitch and key** shows the note you're singing, how far off it is and how steady, before tuning and after it, with a graph of the last 8 seconds. **Listen to song** hears a song playing on your PC and tells you its key, so autotune can keep to the right notes.
-- **Voice** changes your voice into another one with an RVC or HSVC voice file (`.pth`), live. Each voice keeps its own pitch, and your real voice is never sent while one is chosen, except with **My real voice**. Only use voices of people who are fine with it.
+- **Voices** changes your voice into another one with an RVC or HSVC voice file (`.pth`), live. Each voice keeps its own pitch, and your real voice is never sent while one is chosen, except with **My real voice**. Only use voices of people who are fine with it.
 - **Hear myself** plays exactly what others hear into your headset.
 - **My real voice** sends your plain voice for normal talking, and **Mute** sends silence.
 - **Two noise gates**: one on your mic, and one at the end that sends full silence once you stop and the echo has faded.
-- **Any size:** drag the window's edges and everything in it grows, shrinks or moves side by side to fit.
-- **Start with Windows** and **Shortcut keys** (Ctrl+Alt+M mutes, Ctrl+Alt+B is My real voice, also inside a game) are off until you tick them.
+- **Any size:** drag the window's edges and everything in it grows or shrinks to fit.
+- **Start with Windows** and **Shortcut keys** (Ctrl+Alt+M mutes, Ctrl+Alt+B is My real voice, also inside a game) are off until you tick them under **Settings**, **Options**.
 - It tells you when you sing while muted, or when your mic gives no sound at all. It remembers your microphones in order and switches when one is unplugged.
 
-It doesn't change Windows devices or volumes, or touch other audio programs. The app itself sends nothing over the internet. Microsoft's DirectML, which changing your voice uses, may send Microsoft usage information, according to its licence. Settings are kept in `%APPDATA%\Cottontone`. **Start with Windows** adds one entry to your own list of start-up apps, and takes it away again.
+It doesn't change Windows devices or volumes, or touch other audio programs. The app itself sends nothing over the internet. Microsoft's DirectML, which changing your voice uses, may send Microsoft usage information, according to its licence. Settings are kept in `%APPDATA%\Cottontune`. **Start with Windows** adds one entry to your own list of start-up apps, and takes it away again.
 
 ## Set up
 
 1. Build the app (see below). There is no ready-made download yet.
-2. Run `Cottontone.exe` and follow the guide. It also helps you get VB-CABLE.
+2. Run `Cottontune.exe` and follow the guide. It also helps you get VB-CABLE.
 3. In Discord or VRChat, choose **CABLE Output** as the microphone and turn off noise suppression, which cuts out singing and reverb.
 
 **Help** in the app has the details for each program.
@@ -60,14 +60,14 @@ Drawing the window took about 6% of one processor core while you sing, on simula
 
 <img src="art/kanata10.png" width="330" alt="A white and blue robot character with a visor and long ears, waving. Signed Kanata10.">
 
-Drawn by **Kanata10**, and shown in the app under **About**. The drawing belongs to the artist. Please ask them before you use it anywhere else.
+Drawn by **Kanata10**, and shown in the app under **Settings**, **About**. The drawing belongs to the artist. Please ask them before you use it anywhere else.
 
 ## Build
 
 Needs [w64devkit](https://github.com/skeeto/w64devkit) in `..\_toolchain\w64devkit`, next to this folder. Changing the voice also needs the `voice` folder next to the app (ONNX Runtime, DirectML and the model outlines). It isn't in this repository. `tools/make_templates.py` makes the outlines for RVC voices and `tools/make_hsvc.py` the parts for HSVC voices. Without the folder, everything else still works.
 
 ```
-.\build.ps1          # makes Cottontone.exe
+.\build.ps1          # makes Cottontune.exe
 .\build.ps1 -Test    # and runs the tests, on simulated devices
 .\make_shortcut.ps1  # adds it to the Start Menu
 ```

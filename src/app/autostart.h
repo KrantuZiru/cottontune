@@ -8,5 +8,5 @@ struct AutoStart {
     std::wstring key = L"Software\\Microsoft\\Windows\\CurrentVersion";          // in the user's own part of the registry
     bool on() const;                             // this copy of the app is started, and not switched off in Task Manager
     bool set(bool) const;                        // false if Windows refused
-    void bring_along() const;                    // from when the app was called Krantu Voice
+    void bring_along() const;                    // from when the app had another name
 };

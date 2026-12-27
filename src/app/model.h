@@ -32,7 +32,7 @@ public:
     void set_guide(bool open);
     bool guide() const { return !s_.guide_done; }                        // the first-time guide is showing
     bool has_cable() const;                                              // VB-CABLE is installed
-    void set_size(float zoom, int width, int columns);                   // of the window
+    void set_size(float zoom, int width);                   // of the window
 
     void set_place(int x, int y);                                        // of the window
     void set_on_top(bool);

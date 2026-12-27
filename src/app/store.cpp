@@ -8,7 +8,8 @@
 #include "app/sounds.h"
 
 namespace {
-const std::string FIRST_LINE = "Cottontone settings", OLD_FIRST_LINE = "Krantu Voice settings";
+const std::string FIRST_LINE = "Cottontune settings";
+const char* const OLD_FIRST_LINES[] = {"Cottontone settings", "Krantu Voice settings"};
 
 std::string number(float x) {
     char b[32];
@@ -96,7 +97,6 @@ bool read_line(Settings& s, std::string_view key, std::string_view v) {
     if (key == "shortcuts") return parse(v, s.shortcuts);
     if (key == "zoom") return parse(v, s.zoom, 0.5f, 3.0f);
     if (key == "width") return parse(v, s.width, 0, 10000);
-    if (key == "columns") return parse(v, s.columns, 1, 2);
     if (key == "voice") return s.voice = split(v)[0], true;
     if (key == "voice_smooth") return parse(v, s.voice_smooth);
     if (key == "voice_only") return parse(v, s.voice_only);
@@ -116,8 +116,8 @@ bool read_line(Settings& s, std::string_view key, std::string_view v) {
     if (key == "old_look") return parse(v, s.old_look);
     if (key == "segoe") return parse(v, s.segoe);
     if (key == "headphone_note_seen") return parse(v, s.headphone_note_seen);
-    if (key == "more_open" || key == "pitch_open") return true;      // from before there were drawers
-    if (key == "panel") { int p; return parse(v, p, 0, 5) && (s.panel = Panel(p), true); }
+    if (key == "more_open" || key == "pitch_open" || key == "columns") return true;      // from before there were tabs
+    if (key == "panel") { int p; return parse(v, p, 0, 9) && (s.panel = Panel(p), true); }
     if (key == "guide_done") return parse(v, s.guide_done);
     if (key.starts_with("edit.")) return set_value(s.edits, key.substr(5), v);
     return false;
@@ -155,7 +155,7 @@ Settings load(const std::filesystem::path& folder, bool* unreadable) {
     }
     const std::string all((std::istreambuf_iterator<char>(in)), {});
     in.close();
-    if (!all.starts_with(FIRST_LINE) && !all.starts_with(OLD_FIRST_LINE)) {
+    if (!all.starts_with(FIRST_LINE) && std::none_of(std::begin(OLD_FIRST_LINES), std::end(OLD_FIRST_LINES), [&](auto* old) { return all.starts_with(old); })) {
         keep_copy(folder);
         Settings fresh;
         fresh.guide_done = true;
@@ -203,7 +203,7 @@ bool save(const std::filesystem::path& folder, const Settings& s) {
         std::ofstream o(temp, std::ios::binary);
         o << FIRST_LINE << "\n";
         for (auto& m : s.mics) o << "mic=" << number(m.gain_db) << "|" << escape(m.id) << "|" << escape(m.name) << "\n";
-        o << "zoom=" << number(s.zoom) << "\nwidth=" << s.width << "\ncolumns=" << s.columns << "\n";
+        o << "zoom=" << number(s.zoom) << "\nwidth=" << s.width << "\n";
         if (s.placed) o << "place=" << s.x << "|" << s.y << "\n";
         o << "on_top=" << s.on_top << "\nshortcuts=" << s.shortcuts << "\n";
         for (auto& v : s.voices) o << "voice_file=" << v.pitch << "|" << escape(v.path) << "|" << escape(v.name) << "|" << v.range << "|" << v.low << "|" << v.high << "\n";

@@ -105,18 +105,29 @@ TEST(two_boxes_show_the_note_before_and_after_tuning) {
     CHECK(boxes[1]->title == "After (new voice)");
 }
 
-TEST(pitch_panel_can_be_hidden) {
+TEST(pitch_has_a_tab_of_its_own) {
     AppRig r;
     View v(*r.app);
-    click(v, button(v, "Pitch and key"));
-    const int tall = v.height();
-    CHECK(button(v, "Listen to song") && r.app->settings().panel == Panel::pitch);
-    click(v, button(v, "Pitch and key"));
-    CHECK(r.app->settings().panel == Panel::closed);
-    CHECK(v.height() < tall - 150);
     CHECK(!button(v, "Listen to song"));
     click(v, button(v, "Pitch and key"));
-    CHECK(v.height() == tall);
+    CHECK(button(v, "Listen to song") && r.app->settings().panel == Panel::pitch);
+    click(v, button(v, "Pitch and key"));                    // it stays open, as tabs do
+    CHECK(r.app->settings().panel == Panel::pitch);
+    click(v, button(v, "Sounds"));
+    CHECK(!button(v, "Listen to song"));
+}
+TEST(graph_shows_the_voice_and_the_new_voice) {
+    PitchGraph g;
+    for (float after : {48.0f, 60.0f, 84.0f}) {              // an octave below, the same, two octaves above
+        g.trail.assign(800, 60.0f);
+        g.tuned.assign(800, after);
+        for (int i = 0; i < 200; ++i) g.follow();
+        for (float m : {60.0f, after}) CHECK(m > g.low + 1 && m < g.low + g.span - 1);
+        CHECK_OP(g.span, >=, PitchGraph::SPAN);
+    }
+    g.tuned.assign(800, 60.0f);
+    for (int i = 0; i < 200; ++i) g.follow();
+    CHECK_NEAR(g.span, PitchGraph::SPAN, 0.11);              // and closer again
 }
 
 TEST(song_key_from_the_window) {
@@ -197,8 +208,8 @@ TEST(drawing_only_what_changed_gives_the_same_picture) {
         if (i == 8) v.key(VK_TAB, false);
         if (i == 12) r.app->set_mute(true);
         if (i == 15) r.app->set_panel(Panel::pitch);
-        if (i == 16) r.app->set_panel(Panel::adjust);
-        if (i == 17) { v.arrange(1304, 2); PatBlt(kept.dc, 0, 0, Picture::W, Picture::H, BLACKNESS); }     // the window changes size too
+        if (i == 16) r.app->set_panel(Panel::clean);
+        if (i == 17) { v.arrange(1300); PatBlt(kept.dc, 0, 0, Picture::W, Picture::H, BLACKNESS); }     // the window changes size too
         r.run(0.1);
         v.sync();
         for (const Box& b : v.changed()) v.paint(kept.dc, 1.25f, b);
@@ -219,5 +230,5 @@ TEST(singing_does_not_redraw_the_buttons) {
     CHECK(v.sync());
     CHECK(!v.changed().empty());
     const Button* mute = button(v, "MUTE");
-    for (const Box& b : v.changed()) CHECK(b.y > mute->box.y + mute->box.h);
+    for (const Box& b : v.changed()) CHECK(b.y + b.h < mute->box.y || b.y > mute->box.y + mute->box.h);       // the levels are above them
 }

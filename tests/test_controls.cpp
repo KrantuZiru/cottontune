@@ -42,12 +42,12 @@ TEST(sound_choice_sets_engine) {
 TEST(edited_label_appears_and_clears) {
     AppRig r;
     View v(*r.app);
-    CHECK(!find<Label>(v, "Polished (edited)") && !find<Button>(v, "Save as..."));
+    CHECK(!find<Label>(v, "Now: Polished (edited)") && !find<Button>(v, "Save as..."));
     r.app->edit(P::eq_low, 3);
     v.sync();
-    CHECK(find<Label>(v, "Polished (edited)"));
+    CHECK(find<Label>(v, "Now: Polished (edited)"));
     click(v, "Polished");
-    CHECK(!find<Label>(v, "Polished (edited)") && !r.app->edited());
+    CHECK(!find<Label>(v, "Now: Polished (edited)") && !r.app->edited());
     CHECK_NEAR(r.engine->params.get(P::eq_low), -1.2, 1e-4);
 }
 TEST(every_effect_has_switch_and_sliders) {
@@ -69,16 +69,16 @@ TEST(every_effect_has_switch_and_sliders) {
     AppRig r;
     View v(*r.app);
     CHECK(!find<Check>(v, "Compressor"));
-    const int small = v.height();
     click(v, "Adjust");
-    CHECK(v.height() > small && r.app->settings().panel == Panel::adjust);
+    CHECK(r.app->settings().panel == Panel::adjust);
+    click(v, "Clean-up");
     click(v, "Compressor");
     CHECK(!r.engine->params.on(P::comp_on) && r.app->edited());
     Slider* s = find<Slider>(v, "Middle");
     CHECK(s != nullptr);
     if (s) { s->key(VK_RIGHT); CHECK(r.engine->params.get(P::eq_mid) > -2.4f); }
     r.relaunch();
-    CHECK(r.app->settings().panel == Panel::adjust && !r.engine->params.on(P::comp_on));
+    CHECK(r.app->settings().panel == Panel::clean && !r.engine->params.on(P::comp_on));
 }
 TEST(key_choice_updates_engine) {
     AppRig r;
@@ -188,14 +188,14 @@ TEST(help_names_cable_output) {
 }
 TEST(full_window_never_overlaps) {
     AppRig r;
-    r.app->set_panel(Panel::adjust);
+    r.app->set_panel(Panel::clean);
     r.app->edit(P::eq_low, 3);
     View v(*r.app);
     for (int pass = 0; pass < 2; ++pass) {
         auto& all = v.controls();
         for (size_t i = 0; i < all.size(); ++i) {
             const Box a = all[i]->box;
-            if (!all[i]->visible) continue;
+            if (!all[i]->visible || dynamic_cast<TitleStrip*>(all[i].get())) continue;
             CHECK(a.x >= 0 && a.x + a.w <= View::WIDTH && a.y >= 0 && a.y + a.h <= v.height());
             for (size_t j = i + 1; j < all.size(); ++j) {
                 const Box b = all[j]->box;
@@ -209,7 +209,7 @@ TEST(full_window_never_overlaps) {
 TEST(messages_win_over_hints) {
     AppRig r;
     r.app->set_on(true);
-    r.app->set_panel(Panel::setup);
+    r.app->set_panel(Panel::devices);
     View v(*r.app);
     const auto shown = [&](const std::string& t) {
         for (auto& c : v.controls()) if (auto* l = dynamic_cast<Label*>(c.get()); l && l->visible && l->text.find(t) != std::string::npos) return true;

@@ -10,6 +10,7 @@
 namespace {
 constexpr int M = 16;          // margin
 constexpr int ROW = 28;
+constexpr int STRIP = 34, BAR = 42;                 // the title, and the tabs
 constexpr int TILES_ACROSS = 4;
 const char* const MINE = "Mine";
 std::string ms(float v) { return std::to_string(int(std::lround(v))) + " ms"; }
@@ -17,8 +18,7 @@ std::string ms(float v) { return std::to_string(int(std::lround(v))) + " ms"; }
 
 View::View(AppModel& m) : m_(m) {
     strip_ = add<TitleStrip>();
-    strip_->left = "Cottontone";
-    strip_->right = "pick a sound and sing";
+    strip_->left = "Cottontune";
 
     const auto drop = [this](const char* empty, const char* hint, auto choose) {
         Drop* d = add<Drop>();
@@ -53,8 +53,7 @@ View::View(AppModel& m) : m_(m) {
     for (auto& b : built_in()) if (groups_.empty() || groups_.back() != b.group) groups_.push_back(b.group);
     groups_.push_back(MINE);
     for (size_t i = 0; i < groups_.size(); ++i) {
-        tabs_.push_back(button(i + 1 < groups_.size() ? "Shows these sounds." : "Shows the sounds you saved.", [this, i] { group_ = i; }));
-        tabs_.back()->text = groups_[i];
+        tabs_.push_back(tab(groups_[i], i + 1 < groups_.size() ? "Shows these sounds." : "Shows the sounds you saved.", true, [this, i] { group_ = i; }));
     }
     show_group_of(m_.settings().sound);
     more_tiles(12);
@@ -79,20 +78,24 @@ View::View(AppModel& m) : m_(m) {
     ask_key_->text = "Choose key";
 
     voice_label_ = label("Voice");
-    voice_ = drop("My own voice", "Whose voice others hear. Add more under Voices.", [this](auto& path) { m_.choose_voice(path); });
+    voice_ = drop("My own voice", "Whose voice others hear.", [this](auto& path) { m_.choose_voice(path); });
 
-    const std::tuple<Panel, const char*, const char*> drawers[] = {
-        {Panel::adjust, "Adjust", "Changes the sound you picked: three sliders, and every effect on its own."},
-        {Panel::voices, "Voices", "Adds voice files, and sets the pitch and speed of the new voice."},
+    const std::tuple<Panel, const char*, const char*> pages[] = {
+        {Panel::sounds, "Sounds", "40 ready-made sounds, and the ones you saved."},
+        {Panel::adjust, "Adjust", "Changes the sound you picked, with three sliders or every effect on its own."},
+        {Panel::voices, "Voices", "Changes your voice into another one."},
         {Panel::pitch, "Pitch and key", "Shows the note you're singing, and finds the key of a song."},
-        {Panel::setup, "Settings", "Microphone, headset, shortcut keys and the set-up guide."},
+        {Panel::devices, "Settings", "Microphone, headset, shortcut keys, the set-up guide, and who made the app."}};
+    for (auto& [panel, text, hint] : pages) pages_.push_back({panel, tab(text, hint, false, [this, p = panel] { if (top_of(m_.settings().panel) != p) open_panel(p); })});
+    const std::tuple<Panel, const char*, const char*> inner[] = {
+        {Panel::adjust, "Sliders", "Three sliders that change everything at once."},
+        {Panel::clean, "Clean-up", "Noise, loudness and tone."},
+        {Panel::effects, "Effects", "Autotune, layers, echo and reverb."},
+        {Panel::special, "Special", "Deeper or higher, robot, phone line and wobble."},
+        {Panel::devices, "Devices", "Microphone, headset and levels. You rarely need these after setting up."},
+        {Panel::options, "Options", "Starting with Windows, shortcut keys, how the app looks, and the set-up guide."},
         {Panel::about, "About", "Who made the app and its art."}};
-    for (auto& [panel, text, hint] : drawers) {
-        drawers_.push_back({panel, button(hint, [this, p = panel] {
-            open_panel(m_.settings().panel == p ? Panel::closed : p);
-        })});
-        drawers_.back().second->text = text;
-    }
+    for (auto& [panel, text, hint] : inner) inner_.push_back({panel, tab(text, hint, true, [this, p = panel] { open_panel(p); })});
     help_ = button("Setting up Discord, VRChat and Audacity, and what to do when something is wrong.", [this] { if (show_help) show_help(); });
     help_->text = "Help";
     message_ = label("", Label::dim);
@@ -114,17 +117,20 @@ View::View(AppModel& m) : m_(m) {
                  [this](bool v) { m_.set_low_delay(v); });
     level_ = button("Listens for five seconds and sets this mic's level. Sing as loud as you usually do.", [this] { m_.begin_set_level(); });
     level_->text = "Set mic level";
-    in_label_ = label("In");
+    in_label_ = label("Mic", Label::title);
     in_ = add<Meter>();
-    out_label_ = label("Out");
+    out_label_ = label("Out", Label::title);
     out_ = add<Meter>();
+    for (Label* l : {in_label_, out_label_}) l->type = {10, true};
+    guide_in_label_ = label("Mic");
+    guide_in_ = add<Meter>();
     delay_ = label("", Label::dim);
 
     const auto main_slider = [this](const char* name, const char* hint, auto change) {
         Slider* x = add<Slider>();
         x->text = name;
         x->hint = hint;
-        x->label_width = 46;
+        x->label_width = 50;
         x->value_width = 30;
         x->change = [change](float v) { change(int(std::lround(v))); };
         return x;
@@ -192,7 +198,7 @@ View::View(AppModel& m) : m_(m) {
     voice_text_->wrap = true;
 
     for (auto& g : effect_groups()) for (auto& row : g.rows) {
-        Row x{&row, nullptr, nullptr, {}};
+        Row x{g.tab, &row, nullptr, nullptr, {}};
         if (row.on) x.on = check(row.name, row.hint, [this, p = *row.on](bool v) { m_.edit(p, v); });
         else x.name = label(row.name);
         for (auto& k : row.knobs) {
@@ -220,7 +226,7 @@ View::View(AppModel& m) : m_(m) {
 
     all_.push_back(std::make_unique<ArtCard>(ART_KANATA10));
     art_ = static_cast<ArtCard*>(all_.back().get());
-    app_name_ = label("Cottontone");
+    app_name_ = label("Cottontune");
     app_name_->type = {15, true};
     app_text_ = label("Live singing effects and voice changing.\nMade by Krantu.");
     app_text_->wrap = true;
@@ -241,7 +247,7 @@ View::View(AppModel& m) : m_(m) {
     guide_text_->wrap = true;
     get_cable_ = button("Opens vb-audio.com in your browser.", [this] { if (open_page) open_page(CABLE_PAGE); });
     get_cable_->text = "Open the VB-CABLE page";
-    skip_ = button("Closes the guide. You can open it again under Settings.", [this] { m_.set_guide(false); });
+    skip_ = button("Closes the guide. You can open it again under Settings, Options.", [this] { m_.set_guide(false); });
     skip_->text = "Skip";
     back_ = button("", [this] { step_ = std::max(0, step_ - 1); });
     back_->text = "Back";
@@ -249,6 +255,7 @@ View::View(AppModel& m) : m_(m) {
         if (step_ + 1 < GUIDE_STEPS) { ++step_; return; }
         step_ = 0;
         m_.set_guide(false);
+        m_.set_panel(Panel::sounds);                         // "pick a sound and sing"
     });
     sync();
 }
@@ -287,16 +294,21 @@ void View::fill_tiles() {
         const std::string& name = tile_sounds_[i];
         const Preset* p = built_in(name);
         tiles_[i]->text = name.empty() ? "+ Save current" : name;
-        tiles_[i]->hint = p ? p->about : name.empty() ? "Saves the sound as it is now, under a name you choose." : "A sound you saved.";
+        tiles_[i]->detail = p ? p->about : "";
+        tiles_[i]->hint = p ? "" : name.empty() ? "Saves the sound as it is now, under a name you choose." : "A sound you saved.";
         tiles_[i]->on = !name.empty() && name == s.sound;
     }
 }
-int View::tile_rows() const {
-    const size_t n = mine_shown() ? m_.settings().mine.size() + 1 : 0;       // the presets never need more than three
-    return std::max(3, int(n + TILES_ACROSS - 1) / TILES_ACROSS);
-}
-int View::shape() const { return m_.guide() ? -1 : int(m_.settings().panel) * 1000 + tile_rows(); }
+int View::tile_rows() const { return std::max(3, int(tile_sounds_.size() + TILES_ACROSS - 1) / TILES_ACROSS); }
 
+Tab* View::tab(const std::string& text, const std::string& hint, bool inner, std::function<void()> click) {
+    Tab* t = add<Tab>();
+    t->text = text;
+    t->hint = hint;
+    t->inner = inner;
+    t->click = std::move(click);
+    return t;
+}
 Label* View::label(const std::string& text, Label::Tone tone) {
     Label* l = add<Label>();
     l->text = text;
@@ -304,119 +316,136 @@ Label* View::label(const std::string& text, Label::Tone tone) {
     return l;
 }
 
-void View::arrange(int width, int columns) {
-    width_ = width;
-    wanted_columns_ = columns;
-    layout();
+void View::put(Control* c, Box b) {
+    if (measuring_) return;
+    c->box = b;
+    c->visible = true;
 }
-Needs View::needs() {
-    const int width = width_, columns = wanted_columns_;
-    Needs n{WIDTH, 0, WIDE, 0};
-    arrange(WIDTH, 1);
-    n.height1 = height_;
-    arrange(WIDE, 2);
-    if (columns_ == 2) n.height2 = height_;
-    arrange(width, columns);
-    return n;
+void View::line(int left, int right, int& y) {
+    if (!measuring_) lines_.push_back({left, y, right - left, 2});
+    y += 12;
 }
+void View::side_by_side(const std::vector<Control*>& all, int left, int right, int y, int gap, int height) {        // all as wide
+    const int n = int(all.size()), room = right - left + gap;
+    for (int i = 0; i < n; ++i) { const int x = left + room * i / n; put(all[size_t(i)], {x, y, left + room * (i + 1) / n - gap - x, height}); }
+}
+
+// From top to bottom: the title with the levels, the four big buttons, the tabs, one page, and what is going on.
 void View::layout() {
     for (auto& c : all_) c->visible = false;
     lines_.clear();
-    const auto put = [](Control* c, Box b) { c->box = b; c->visible = true; };
-    put(strip_, {0, 0, width_, 34});
-    if (m_.guide()) { lay_out_guide(put); return; }
+    const int left = M, right = width_ - M;
+    put(strip_, {0, 0, width_, STRIP});
+    const int meter = std::clamp((width_ - 340) / 2, 120, 260), out = width_ - 12 - meter, in = out - 44 - meter;
+    put(in_label_, {in - 36, 8, 34, 18});
+    put(in_, {in, 8, meter, 18});
+    put(out_label_, {out - 34, 8, 32, 18});
+    put(out_, {out, 8, meter, 18});
 
+    int y = STRIP + 12;
+    const int buttons = y, bar = y + 42 + 12, page = bar + BAR + 12;
+    int end = page;                                          // every page gets the room of the highest
+    measuring_ = true;
+    for (int p = 0; p <= int(Panel::special); ++p) end = std::max(end, lay_page(Panel(p), page));
+    measuring_ = false;
+    end += 8;
+    height_ = end + 12 + 36 + 8;
+
+    bar_ = {};
+    if (m_.guide()) { lay_guide(); return; }
+    side_by_side({on_, mute_, bypass_, hear_}, left, right, buttons, 8, 42);
+    bar_ = {0, bar, width_, BAR};
+    const int help = 64, each = (right - left - help - 20) / int(pages_.size());
+    for (size_t i = 0; i < pages_.size(); ++i) put(pages_[i].second, {left + int(i) * each, bar + 5, each - 3, BAR - 5});
+    put(help_, {right - help, bar + 6, help, BAR - 14});
+    lay_page(m_.settings().panel, page);
+    line(left, right, end);
+    put(message_, {left, end, right - left, 36});
+}
+
+// Which sound this is about, and what can be done with it.
+void View::lay_sound_line(int y) {
+    int end = width_ - M;
     const Settings& s = m_.settings();
-    columns_ = s.panel != Panel::closed ? wanted_columns_ : 1;
-    int left = M, right = columns_ == 2 ? (width_ - M) / 2 : width_ - M;       // of the column being filled
-    int y = 34 + 12;
-    const auto line = [&] { lines_.push_back({left, y, right - left, 2}); y += 12; };
-    const auto row_of = [&](const auto& buttons, int gap, int height) {              // side by side, all as wide
-        const int n = int(buttons.size()), room = right - left + gap;
-        for (int i = 0; i < n; ++i) { const int x = left + room * i / n; put(buttons[size_t(i)], {x, y, left + room * (i + 1) / n - gap - x, height}); }
-        y += height;
-    };
-
-    // ---- the main screen ----
-    row_of(std::array<Control*, 4>{on_, mute_, bypass_, hear_}, 8, 42);
-    y += 12;
-    line();
-    row_of(tabs_, 6, ROW);
-    y += 10;
-    const int across = right - left + 8;
-    for (size_t i = 0; i < tile_sounds_.size(); ++i) {
-        const int c = int(i) % TILES_ACROSS, x = left + across * c / TILES_ACROSS;
-        put(tiles_[i], {x, y + int(i) / TILES_ACROSS * 50, left + across * (c + 1) / TILES_ACROSS - 8 - x, 42});
-    }
-    y += tile_rows() * 50 + 2;
-    int end = right;
     const auto from_right = [&](Control* c, int w) { put(c, {end - w, y + 4, w, ROW}); end -= w + 6; };
-    const bool own = mine_shown() && s.mine.contains(s.sound);
-    if (naming_) { from_right(rename_, 76); from_right(save_, 76); }
-    else {
-        if (own) { from_right(delete_, 72); from_right(rename_, 76); }
-        if (m_.edited()) from_right(save_, 84);
-        if (!m_.note().empty()) from_right(ask_key_, 92);
+    if (naming_) {
+        from_right(rename_, 76);
+        from_right(save_, 76);
+        put(name_, {M, y + 4, end - M, ROW});
+        return;
     }
-    if (naming_) put(name_, {left, y + 4, end - left, ROW});
-    else put(about_, {left, y, end - left - 4, 36});
-    y += 36 + 8;
-    line();
-    put(voice_label_, {left, y, 54, ROW});
-    put(voice_, {left + 54, y, right - left - 54, ROW});
-    y += ROW + 12;
-    line();
-    std::vector<Control*> doors;
-    for (auto& [_, b] : drawers_) doors.push_back(b);
-    doors.push_back(help_);
-    row_of(doors, 8, 32);
-    y += 10;
-    put(message_, {left, y, right - left, 36});
-    y += 36 + 6;
-    height_ = y;
-    if (s.panel == Panel::closed) return;
+    if (s.panel == Panel::sounds && mine_shown() && s.mine.contains(s.sound)) { from_right(delete_, 72); from_right(rename_, 76); }
+    if (m_.edited()) from_right(save_, 84);
+    if (!m_.note().empty()) from_right(ask_key_, 92);
+    put(about_, {M, y, end - M - 4, 36});
+}
 
-    // ---- the open drawer, beside it or below ----
-    if (columns_ == 2) { left = right + M; right = width_ - M; y = 34 + 12; }
-    else line();
-    switch (s.panel) {
-        case Panel::adjust: {
-            const int wide = (right - left - 32) / 3;
-            put(polish_, {left, y, wide, ROW});
-            put(tune_, {left + wide + 16, y, wide, ROW});
-            put(space_, {left + 2 * (wide + 16), y, wide, ROW});
-            y += ROW + 8;
+int View::lay_page(Panel page, int y) {
+    const Settings& s = m_.settings();
+    const int left = M, right = width_ - M;
+    std::vector<Control*> inside;
+    if (page == Panel::sounds) inside.assign(tabs_.begin(), tabs_.end());
+    else for (auto& [panel, b] : inner_) if (top_of(panel) == top_of(page)) inside.push_back(b);
+    if (!inside.empty()) {
+        side_by_side(inside, left, std::min(right, left + 104 * int(inside.size())), y - 4, 4, 30);
+        y += 26;
+        line(left, right, y);
+    }
+    switch (page) {
+        case Panel::sounds: {
+            const int across = right - left + 8, high = mine_shown() ? 42 : 80;
+            for (size_t i = 0; i < tile_sounds_.size(); ++i) {
+                const int c = int(i) % TILES_ACROSS, x = left + across * c / TILES_ACROSS;
+                put(tiles_[i], {x, y + int(i) / TILES_ACROSS * (high + 8), left + across * (c + 1) / TILES_ACROSS - 8 - x, high});
+            }
+            y += tile_rows() * (high + 8);
+            lay_sound_line(y);
+            y += 36;
+            break;
+        }
+        case Panel::adjust:
+            y += 6;
+            for (Slider* x : {polish_, tune_, space_}) { put(x, {left, y, right - left, ROW}); y += ROW + 12; }
+            lay_sound_line(y);
+            y += 36;
+            break;
+        case Panel::clean: case Panel::effects: case Panel::special:
             for (auto& row : rows_) {
+                if (row.tab != page) continue;
                 put(row.on ? static_cast<Control*>(row.on) : row.name, {left, y, 124, 24});
                 if (row.name) put(limiter_, {left + 134, y, right - (left + 134), 24});
                 const int half_knob = (right - (left + 134) - 16) / 2;
-                for (size_t i = 0; i < row.knobs.size(); ++i) {
-                    row.knobs[i]->label_width = 98;
-                    put(row.knobs[i], {left + 134 + int(i % 2) * (half_knob + 16), y + int(i / 2) * 26, half_knob, 24});
+                for (size_t k = 0; k < row.knobs.size(); ++k) {
+                    row.knobs[k]->label_width = 98;
+                    put(row.knobs[k], {left + 134 + int(k % 2) * (half_knob + 16), y + int(k / 2) * 26, half_knob, 24});
                 }
                 y += 26 * std::max(1, int(row.knobs.size() + 1) / 2) + 2;
             }
-            y += 8;
+            y += 4;
+            lay_sound_line(y);
+            y += 36;
             break;
-        }
         case Panel::voices: {
+            put(voice_label_, {left, y, 54, ROW});
+            put(voice_, {left + 54, y, right - left - 54, ROW});
+            y += ROW + 12;
             put(load_voice_, {left, y, 110, ROW});
             put(remove_voice_, {left + 118, y, 76, ROW});
             put(speed_, {right - 120, y, 120, ROW});
             put(speed_label_, {right - 120 - 48, y, 46, ROW});
-            y += ROW + 8;
+            y += ROW + 12;
             voice_pitch_->label_width = 46;
             voice_pitch_->value_width = 34;
             const Voice* v = nullptr;
             for (auto& x : s.voices) if (x.path == s.voice) v = &x;
             put(pitch_mode_, {right - 100, y, 100, ROW});
             put(v && v->range ? static_cast<Control*>(voice_notes_) : voice_pitch_, {left, y, right - 100 - 10 - left, ROW});
-            y += ROW + 8;
+            y += ROW + 12;
             put(voice_only_, {left, y, 130, 22});
             put(voice_smooth_, {left + 150, y, 140, 22});
-            y += 22 + 8;
+            y += 22 + 12;
             put(voice_text_, {left, y, right - left, 52});
-            y += 52 + 8;
+            y += 52;
             break;
         }
         case Panel::pitch: {
@@ -425,76 +454,70 @@ void View::layout() {
             put(minor_, {left + 178, y, 94, ROW});
             if (m_.song_key_known()) put(use_key_, {right - 116, y, 116, ROW});
             y += ROW + 10;
-            const int box = std::clamp((right - left) / 4, 156, 220);
-            put(sung_, {left, y, box, 184});
-            put(tuned_, {left + box + 8, y, box, 184});
-            put(graph_, {left + 2 * (box + 8), y, right - (left + 2 * (box + 8)), 184});
-            y += 184 + 10;
+            const int box = std::clamp((right - left) / 4, 156, 220), high = 240;
+            put(sung_, {left, y, box, high});
+            put(tuned_, {left + box + 8, y, box, high});
+            put(graph_, {left + 2 * (box + 8), y, right - (left + 2 * (box + 8)), high});
+            y += high + 10;
             put(song_, {left, y, 124, ROW});
             put(from_label_, {left + 132, y, 34, ROW});
             put(from_, {left + 168, y, right - left - 168, ROW});
             y += ROW + 6;
-            put(song_text_, {left, y, right - left, 18});
-            y += 18 + 10;
+            put(song_text_, {left, y, right - left, 20});
+            y += 20;
             break;
         }
-        case Panel::setup: {
-            const auto named = [&](Label* l, Control* c) { put(l, {left, y, 70, ROW}); put(c, {left + 70, y, right - left - 70, ROW}); y += ROW + 8; };
+        case Panel::devices: {
+            const auto named = [&](Label* l, Control* c) { put(l, {left, y, 70, ROW}); put(c, {left + 70, y, right - left - 70, ROW}); y += ROW + 12; };
             named(mic_label_, mic_);
             named(send_label_, send_);
             named(through_, phones_);
             const int half = (right - left - 16) / 2;
-            volume_->label_width = 70;
+            volume_->label_width = 64;
             put(volume_, {left, y, half, ROW});
             put(low_, {left + half + 16, y, half, ROW});
-            y += ROW + 8;
-            put(level_, {left, y, 116, ROW});
-            put(in_label_, {left + 132, y + 5, 24, 18});
-            const int bar = (right - left - 132 - 24 - 14 - 30 - 158) / 2;
-            put(in_, {left + 156, y + 5, bar, 18});
-            put(out_label_, {left + 156 + bar + 14, y + 5, 30, 18});
-            put(out_, {left + 186 + bar + 14, y + 5, bar, 18});
-            put(delay_, {right - 150, y + 5, 150, 18});
             y += ROW + 12;
-            put(autostart_, {left, y, 150, 22});
-            put(above_, {left + 166, y, 120, 22});
-            put(shortcuts_, {left + 302, y, 120, 22});
-            y += 22 + 6;
-            put(old_, {left, y, 150, 22});
-            put(segoe_, {left + 166, y, 120, 22});
-            put(show_guide_, {right - 116, y - 3, 116, ROW});
-            y += ROW + 8;
+            put(level_, {left, y, 116, ROW});
+            put(delay_, {left + half + 16, y, half, ROW});
+            y += ROW;
+            break;
+        }
+        case Panel::options: {
+            const int half = (right - left) / 2;
+            Control* boxes[] = {autostart_, shortcuts_, above_, old_, segoe_};
+            for (int i = 0; i < 5; ++i) put(boxes[i], {left + i % 2 * half, y + i / 2 * 32, 180, 22});
+            y += 3 * 32 + 8;
+            put(show_guide_, {left, y, 130, 32});
+            y += 32;
             break;
         }
         case Panel::about: {
-            const int tall = 360, wide = 300, x = left + wide + 20;
+            const int tall = 320, wide = 268, x = left + wide + 20;
             put(art_, {left, y, wide, tall});
             put(app_name_, {x, y, right - x, 30});
             put(app_text_, {x, y + 34, right - x, 40});
-            put(art_by_, {x, y + 100, right - x, 26});
-            put(art_text_, {x, y + 130, right - x, 72});
-            put(parts_, {x, y + 226, right - x, 56});
+            put(art_by_, {x, y + 94, right - x, 26});
+            put(art_text_, {x, y + 124, right - x, 72});
+            put(parts_, {x, y + 210, right - x, 56});
             put(page_, {x, y + tall - 34, 180, 34});
-            y += tall + 14;
+            y += tall;
             break;
         }
-        default: break;
     }
-    height_ = std::max(height_, y);
+    return y;
 }
 
-template <class Put> void View::lay_out_guide(const Put& put) {
-    columns_ = 1;
+void View::lay_guide() {
     const int left = M + 14, right = width_ - M - 14;
-    int y = 34 + 20;
+    int y = STRIP + 26;
     put(guide_count_, {left, y, right - left, 20});
     y += 24;
     put(guide_title_, {left, y, right - left, 32});
     y += 32 + 10;
     const bool programs = step_ == guide_programs;
     put(guide_text_, {left, y, right - left, programs ? 150 : 84});
-    y += programs ? 158 : 92;
-    const auto meter = [&] { put(in_label_, {left, y, 30, 22}); put(in_, {left + 34, y, right - left - 34, 22}); };
+    y += programs ? 162 : 96;
+    const auto meter = [&] { put(guide_in_label_, {left, y, 34, 22}); put(guide_in_, {left + 38, y, right - left - 38, 22}); };
     if (step_ == guide_mic) {
         put(mic_, {left, y, right - left - 138, 32});
         put(on_, {right - 130, y, 130, 32});
@@ -508,15 +531,13 @@ template <class Put> void View::lay_out_guide(const Put& put) {
         put(phones_, {left, y, right - left - 158, 32});
         put(hear_, {right - 150, y, 150, 32});
     } else if (!m_.has_cable()) put(get_cable_, {left, y, 210, 32});
-    y = 34 + 20 + 24 + 42 + 158 + 44 - 8;                  // the same height for every step, so nothing jumps
-    put(message_, {left, y, right - left, 36});
-    y += 36 + 10;
-    lines_.push_back({left, y, right - left, 2});
-    y += 14;
+    y = height_ - 14 - 34;                                   // at the bottom, whichever step it is
     put(skip_, {left, y, 90, 34});
     put(next_, {right - 120, y, 120, 34});
     if (step_ > 0) put(back_, {right - 120 - 98, y, 90, 34});
-    height_ = y + 34 + 14;
+    y -= 14;
+    lines_.push_back({left, y, right - left, 2});
+    put(message_, {left, y - 46, right - left, 36});
 }
 
 void View::fill_list(Drop* d, const std::vector<Device>& list, const std::string& id) {
@@ -550,9 +571,9 @@ bool View::sync() {
     save_->text = naming_ ? "Save" : "Save as...";
     rename_->text = naming_ ? "Cancel" : "Rename";
     delete_->text = really_ > 0 ? "Really?" : "Delete";
-    about_->text = m_.edited() ? s.sound + " (edited)" : "";
-    const std::string more = !m_.note().empty() ? m_.note() : m_.edited() ? "" : s.sound + ": " + (preset ? preset->about : "a sound you saved.");
-    if (!more.empty()) about_->text += (about_->text.empty() ? "" : ". ") + more;
+    const bool here = s.panel == Panel::sounds && preset && preset->group == groups_[group_];      // its tile is lit, and says it all
+    about_->text = (m_.edited() || !here ? "Now: " + s.sound : "") + (m_.edited() ? " (edited)" : "");
+    if (!m_.note().empty()) about_->text += (about_->text.empty() ? "" : ". ") + m_.note();
     show_value(polish_, float(now_on.polish));
     show_value(tune_, float(now_on.tune));
     show_value(space_, float(now_on.space));
@@ -563,7 +584,8 @@ bool View::sync() {
     key_->id = std::to_string(s.key_root);
     minor_->id = std::to_string(s.key_minor);
     minor_->enabled = s.key_root >= 0;
-    for (auto& [panel, b] : drawers_) b->on = panel == s.panel;
+    for (auto& [panel, b] : pages_) b->on = panel == top_of(s.panel);
+    for (auto& [panel, b] : inner_) b->on = panel == s.panel;
     song_->text = m_.hearing_song() ? "Stop listening" : "Listen to song";
     song_->on = m_.hearing_song();
     from_->items.clear();
@@ -625,6 +647,7 @@ bool View::sync() {
     shortcuts_->on = s.shortcuts;
     message_->tone = m_.urgent() || !m_.warning().empty() ? Label::accent : Label::dim;
     in_->db = std::floor(m_.in_level() * 2) / 2;                   // half dB steps, so it is only drawn when it shows
+    guide_in_->db = in_->db;
     out_->db = std::floor(m_.out_level() * 2) / 2;
     delay_->text = !s.on ? "" : m_.monitoring() && st.monitor_delay_ms > 0 ? "You hear " + ms(st.monitor_delay_ms) + " late"
                    : st.delay_ms > 0 ? "Delay " + ms(st.delay_ms) : "";
@@ -651,12 +674,13 @@ bool View::sync() {
     layout();
 
     // One line about each control, so only those that look different are drawn again.
-    std::vector<std::string> looks{std::to_string(height_) + "x" + std::to_string(width_) + "x" + std::to_string(columns_) + (s.old_look ? "o" : "k") + (s.segoe ? "s" : "m") + std::to_string(shape()) + (m_.guide() ? "g" + std::to_string(step_) : "") + (naming_ ? "n" : "-")};
+    std::vector<std::string> looks{std::to_string(height_) + "x" + std::to_string(width_) + (s.old_look ? "o" : "k") + (s.segoe ? "s" : "m") + std::to_string(int(s.panel)) + "p" + std::to_string(group_) +
+                                   (m_.guide() ? "g" + std::to_string(step_) : "") + (naming_ ? "n" : "-")};
     for (auto& c : all_) {
         std::string now{c->visible ? (c->enabled ? '1' : '2') : '0'};
         if (!c->visible) {}
         else if (auto* l = dynamic_cast<Label*>(c.get())) now += l->text;
-        else if (auto* b = dynamic_cast<Button*>(c.get())) now += b->text + (b->on ? "+" : "-") + (b->down ? "d" : "u");
+        else if (auto* b = dynamic_cast<Button*>(c.get())) now += b->text + (b->hot ? "h" : "") + (b->on ? "+" : "-") + (b->down ? "d" : "u");
         else if (auto* k = dynamic_cast<Check*>(c.get())) now += k->on ? "+" : "-";
         else if (auto* v = dynamic_cast<Slider*>(c.get())) now += std::to_string(v->value);
         else if (auto* p = dynamic_cast<RangeSlider*>(c.get())) now += std::to_string(p->low) + " " + std::to_string(p->high) + p->now;
@@ -697,6 +721,10 @@ void View::paint(HDC dc, float scale, std::optional<Box> only) {
     Canvas c(dc, scale, theme(), m_.settings().segoe);
     c.clip(part);
     c.fill(part, c.t.window);
+    if (bar_.h > 0 && touches(bar_)) {
+        c.fill(bar_, c.t.panel);
+        c.fill({bar_.x, bar_.y + bar_.h - 2, bar_.w, 2}, c.t.light);
+    }
     for (auto& l : lines_) if (touches(l)) { c.fill({l.x, l.y, l.w, 1}, c.t.shadow); c.fill({l.x, l.y + 1, l.w, 1}, c.t.light); }
     for (auto& x : all_) if (x->visible && touches(x->box)) x->paint(c, keyboard_ && x.get() == focus_);
     c.unclip();

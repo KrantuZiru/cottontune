@@ -15,12 +15,12 @@ struct NoteBox : Control {
 
 struct PitchGraph : Control {
     static constexpr int POINTS = 800;           // 8 s
-    static constexpr float SPAN = 16;            // notes from bottom to top
+    static constexpr float SPAN = 16;            // notes from bottom to top, at least
     std::vector<float> trail;                    // newest last; 0 = none
     std::vector<float> tuned;                    // the same after tuning, drawn as a thin light line
-    float low = 50;                              // the note at the bottom
-    bool moving = false;
-    void follow();                               // moves towards what is being sung, a little at a time
+    float low = 50, span = SPAN;                 // the note at the bottom, and how many are shown
+    bool moving = false, resizing = false;
+    void follow();                               // moves towards what is sung and heard, a little at a time
     bool empty() const;                          // nothing to see
     void paint(Canvas&, bool) override;
 };

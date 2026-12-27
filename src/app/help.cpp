@@ -3,22 +3,24 @@
 std::string help_text() {
     return R"(GETTING STARTED
 
-Open Settings and press Set-up guide. It goes through everything in four steps: your microphone, its level, your other programs and your headset.
+Open Settings, then Options, and press Set-up guide. It goes through everything in four steps: your microphone, its level, your other programs and your headset.
 
 After that, press TURN ON and pick a sound.
+
+The tabs along the top hold everything else. The two bars at the very top always show your mic's level and what others hear.
 
 
 PICKING A SOUND
 
-There are 40 sounds in six groups: Sing, Autotune, Space, Layers, Fun and Talk. The line under them says what the chosen one does.
+The Sounds tab has 40 sounds in six groups: Sing, Autotune, Space, Layers, Fun and Talk. Each says what it does.
 
-Adjust changes the sound you picked, with three sliders and every effect on its own. Save as keeps your version under Mine.
+Adjust changes the sound you picked. It opens with three sliders, and has every effect on its own under Clean-up, Effects and Special. Save as keeps your version under Mine.
 
 Harmonies need the song's key. Press Choose key when the app asks for it.
 
 MY REAL VOICE sends your plain voice, without effects or a new voice.
 
-Cottontone only sends sound to CABLE. It never changes your Windows devices, volumes, Peace or Voicemod.
+Cottontune only sends sound to CABLE. It never changes your Windows devices, volumes, Peace or Voicemod.
 
 
 DISCORD
@@ -50,7 +52,7 @@ Peace's EQ for your headset also colours what you hear of yourself, but not what
 
 SEEING YOUR PITCH
 
-Press Pitch and key to show or hide it. The left box is the note you're singing, before autotune corrects it. The right box is the note others hear, after autotune or in the new voice. The needle shows if you're a little high (sharp) or low (flat). The graph shows your last 8 seconds, with the tuned note as a white line. For your own voice, green is within 10 cents of a note, yellow within 25, red further off. 100 cents is one step on a piano.
+Open the Pitch and key tab. The left box is the note you're singing, before autotune corrects it. The right box is the note others hear, after autotune or in the new voice. The needle shows if you're a little high (sharp) or low (flat). The graph shows your last 8 seconds, with the tuned note as a white line. For your own voice, green is within 10 cents of a note, yellow within 25, red further off. 100 cents is one step on a piano.
 
 
 AUTOTUNE AND KEY
@@ -91,34 +93,34 @@ It works with RVC version 1 and 2 voices, and with HSVC voices at 48 kHz. Both n
 
 KEEPING NOISE OUT
 
-There are two gates under Adjust. Noise gate works on your mic, before the effects. Output gate works at the very end, and sends full silence once you stop and the echo and reverb have faded.
+There are two gates under Adjust, Clean-up. Noise gate works on your mic, before the effects. Output gate works at the very end, and sends full silence once you stop and the echo and reverb have faded.
 
 If others still hear your room, raise Output gate a little at a time. If it cuts off quiet notes, lower it. MY REAL VOICE skips both.
 
 
 SHORTCUT KEYS
 
-Tick Shortcut keys under Settings. Ctrl+Alt+M then mutes and unmutes, and Ctrl+Alt+B turns My real voice on and off, also while you're in a game or this window is minimised. You hear a short sound: falling for muted, rising for heard again, low for your real voice, high for the effects. Others don't hear it.
+Tick Shortcut keys under Settings, Options. Ctrl+Alt+M then mutes and unmutes, and Ctrl+Alt+B turns My real voice on and off, also while you're in a game or this window is minimised. You hear a short sound: falling for muted, rising for heard again, low for your real voice, high for the effects. Others don't hear it.
 
 While the box is ticked, other programs can't use those two combinations. Games that run as administrator may block them.
 
 
 STARTING WITH WINDOWS
 
-Tick Start with Windows under Settings. The app then opens minimised when you sign in, and carries on as you left it: if it was on when you closed it, your microphone is on and others can hear you through CABLE Output. Mute and Hear myself always start off. You can also switch it off in Task Manager, under Startup apps.
+Tick Start with Windows under Settings, Options. The app then opens minimised when you sign in, and carries on as you left it: if it was on when you closed it, your microphone is on and others can hear you through CABLE Output. Mute and Hear myself always start off. You can also switch it off in Task Manager, under Startup apps.
 
 If you move the app to another folder, tick the box again.
 
 
 WHEN YOU CLOSE THE APP
 
-CABLE Output is silent while Cottontone is closed. Choose your real microphone again in Discord, VRChat and other programs, or leave the app open with MY REAL VOICE on to send your plain voice.
+CABLE Output is silent while Cottontune is closed. Choose your real microphone again in Discord, VRChat and other programs, or leave the app open with MY REAL VOICE on to send your plain voice.
 
 
 IF SOMETHING IS WRONG
 
-Others hear nothing: check that the app is on and not muted, that the Out meter under Settings moves, and that the other program uses CABLE Output.
-Your voice cuts in and out: under Adjust, lower the Noise gate and the Output gate, or untick them.
+Others hear nothing: check that the app is on and not muted, that the Out bar at the top moves, and that the other program uses CABLE Output.
+Your voice cuts in and out: under Adjust, Clean-up, lower the Noise gate and the Output gate, or untick them.
 Others hear you twice: another program is also using your real microphone.
 You hear yourself twice: turn off "Listen to this device" for the mic in Windows sound settings.
 )";

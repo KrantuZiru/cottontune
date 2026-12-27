@@ -10,7 +10,7 @@
 #include <string>
 #include "voice/pth.h"
 
-inline const char* const REINSTALL = " Put the app's voice folder back next to Cottontone.exe.";
+inline const char* const REINSTALL = " Put the app's voice folder back next to Cottontune.exe.";
 [[noreturn]] void refuse(std::string why);                 // throws a LoadError
 
 template <class T> struct Com {            // releases a Windows object when done with it

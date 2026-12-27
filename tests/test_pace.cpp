@@ -66,7 +66,7 @@ struct Sheet {                                              // a bitmap of eithe
 TEST(both_ways_of_drawing_give_the_same_picture) {
     AppRig r;
     r.fake->feed("mic", voice([](float t) { return 220 + 60 * std::sin(3 * t); }, 4));
-    r.app->set_panel(Panel::adjust);
+    r.app->set_panel(Panel::clean);
     r.app->set_on(true);
     r.run(3);
     View v(*r.app);

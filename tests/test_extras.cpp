@@ -27,10 +27,10 @@ TEST(place_and_choices_survive_relaunch) {
 
 TEST(the_window_has_both_choices) {
     AppRig r;
-    r.app->set_panel(Panel::setup);
+    r.app->set_panel(Panel::options);
     View v(*r.app);
-    for (int columns : {1, 2}) {
-        v.arrange(columns == 1 ? View::WIDTH : View::WIDE, columns);
+    for (int width : {View::WIDTH, 1300}) {
+        v.arrange(width);
         for (const char* text : {"Always on top", "Shortcut keys"}) {
             auto* c = named<Check>(v, text);
             CHECK(c);
@@ -45,14 +45,14 @@ TEST(the_window_has_both_choices) {
 
 TEST(title_says_when_you_are_not_heard_as_usual) {
     AppRig r;
-    CHECK(r.app->title() == "Cottontone");
+    CHECK(r.app->title() == "Cottontune");
     r.app->set_bypass(true);
-    CHECK(r.app->title() == "Real voice - Cottontone");
+    CHECK(r.app->title() == "Real voice - Cottontune");
     r.app->set_mute(true);
-    CHECK(r.app->title() == "Muted - Cottontone");
+    CHECK(r.app->title() == "Muted - Cottontune");
     r.app->set_mute(false);
     r.app->set_bypass(false);
-    CHECK(r.app->title() == "Cottontone");
+    CHECK(r.app->title() == "Cottontune");
 }
 
 TEST(singing_while_muted_is_pointed_out) {

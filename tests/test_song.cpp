@@ -166,9 +166,9 @@ TEST(sung_notes_reach_the_window) {
     CHECK_OP(double(r.app->trail().size()), >=, 800);
 }
 
-TEST(the_open_drawer_is_remembered) {
+TEST(the_open_tab_is_remembered) {
     AppRig r;
-    CHECK(r.app->settings().panel == Panel::closed);
+    CHECK(r.app->settings().panel == Panel::sounds);
     r.app->set_panel(Panel::pitch);
     r.relaunch();
     CHECK(r.app->settings().panel == Panel::pitch);

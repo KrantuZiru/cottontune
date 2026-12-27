@@ -138,10 +138,9 @@ void AppModel::choose_monitor(const std::string& id) {
 }
 void AppModel::set_look(bool old_look, bool segoe) { s_.old_look = old_look; s_.segoe = segoe; changed(); }
 
-void AppModel::set_size(float zoom, int width, int columns) {
+void AppModel::set_size(float zoom, int width) {
     s_.zoom = std::clamp(zoom, 0.5f, 3.0f);
     s_.width = width;
-    s_.columns = columns;
     changed();
 }
 void AppModel::set_place(int x, int y) {
@@ -159,7 +158,7 @@ void AppModel::set_autostart(bool on) {
     autostarts_ = autostart_.on();
 }
 void AppModel::refuse_shortcut(const std::string& keys) { say("Another program already uses " + keys + ", so that shortcut doesn't work here."); }
-std::string AppModel::title() const { return std::string(muted() ? "Muted - " : s_.bypass ? "Real voice - " : "") + "Cottontone"; }
+std::string AppModel::title() const { return std::string(muted() ? "Muted - " : s_.bypass ? "Real voice - " : "") + "Cottontune"; }
 
 void AppModel::look_out() {
     const bool running = s_.on && mic_ && status_.state == Status::running;
@@ -227,7 +226,7 @@ void AppModel::use_voice() {
     if (s_.voice.empty()) engine_.voice().clear();
     else if (can_change_voice_) engine_.voice().choose(open_voice_(to_path(s_.voice), voice_folder_));
     else engine_.voice().choose([](int) -> std::unique_ptr<Converter> {
-        throw std::runtime_error("the \"voice\" folder is missing. Put it back next to Cottontone.exe, then open the app again.");
+        throw std::runtime_error("the \"voice\" folder is missing. Put it back next to Cottontune.exe, then open the app again.");
     });
 }
 void AppModel::load_voice(const std::filesystem::path& pth) {
@@ -282,7 +281,7 @@ void AppModel::set_voice_only(bool on) {
 }
 std::string AppModel::voice_text() const {
     if (s_.voice.empty()) {
-        if (!can_change_voice_) return "To change your voice, the app needs its \"voice\" folder next to Cottontone.exe. Put it there, then open the app again.";
+        if (!can_change_voice_) return "To change your voice, the app needs its \"voice\" folder next to Cottontune.exe. Put it there, then open the app again.";
         return s_.voices.empty() ? "Your own voice. Press Load voice to use an RVC or HSVC voice file (.pth) instead." : "Your own voice. Choose another one next to Voice to sing in that one instead.";
     }
     switch (voice_state()) {

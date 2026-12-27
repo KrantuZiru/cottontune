@@ -218,13 +218,12 @@ void ArtCard::paint(Canvas& c, bool) {
 }
 
 void Label::paint(Canvas& c, bool) {
-    c.text(box, text, tone == dim ? c.t.dim : tone == accent ? (c.t.bevel ? c.t.accent : c.t.accent2) : c.t.text, type, align, wrap);
+    c.text(box, text, tone == dim ? c.t.dim : tone == accent ? (c.t.bevel ? c.t.accent : c.t.accent2) : tone == title ? (c.t.bevel ? 0x1b1b1b : c.t.dim) : c.t.text, type, align, wrap);
 }
 void TitleStrip::paint(Canvas& c, bool) {
     c.gradient(box, c.t.strip_a, c.t.strip_b);
     const Box in{box.x + 12, box.y, box.w - 24, box.h};
     c.text(in, left, 0xffffff, {13, true});
-    c.text(in, right, c.t.bevel ? 0x1b1b1b : c.t.dim, {10, true}, Align::right);
 }
 
 void Button::paint(Canvas& c, bool focused) {
@@ -233,8 +232,30 @@ void Button::paint(Canvas& c, bool focused) {
     if (down || on) c.sunken(box, c.t.bevel || enabled ? face : c.t.button);
     else c.raised(box, c.t.bevel || enabled ? face : c.t.button);
     const uint32_t ink = !enabled ? 0x8a8a8a : on && !danger && c.t.bevel ? 0x1b1b1b : on ? 0xffffff : c.t.text;
-    c.text(box.inset(4), text, ink, {10, on}, Align::center);
+    if (detail.empty()) c.text(box.inset(4), text, ink, {10, on}, Align::center);
+    else {
+        c.text({box.x + 6, box.y + 8, box.w - 12, 20}, text, ink, {10, true}, Align::center);
+        c.text({box.x + DETAIL_MARGIN, box.y + 31, box.w - 2 * DETAIL_MARGIN, box.h - 35}, detail, on ? ink : c.t.dim, {8}, Align::center, true);
+    }
     if (focused) c.focus(box);
+}
+void Tab::paint(Canvas& c, bool focused) {
+    const uint32_t bright = c.t.bevel ? c.t.accent : c.t.accent2;
+    if (inner) {
+        c.text({box.x, box.y, box.w, box.h - 4}, text, on ? bright : hot ? c.t.text : c.t.dim, {10, on}, Align::center);
+        if (on) c.fill({box.x + 6, box.y + box.h - 3, box.w - 12, 3}, bright);
+    } else {
+        // Those behind are lower and darker, and end at the line. The one in front has the page's colour and covers the line.
+        const Box b = on ? box : Box{box.x, box.y + 4, box.w, box.h - 6};
+        const uint32_t face = on ? c.t.window : hot ? c.t.button : c.t.field, edge = c.t.light;
+        c.fill({b.x + 2, b.y, b.w - 4, 1}, on ? bright : edge);      // the corners are cut a little
+        c.fill({b.x + 1, b.y + 1, b.w - 2, 1}, edge);
+        c.fill({b.x, b.y + 2, b.w, b.h - 2}, edge);
+        c.fill({b.x + 2, b.y + 1, b.w - 4, b.h - 1}, face);
+        if (on) c.fill({b.x + 2, b.y + 1, b.w - 4, 3}, bright);
+        c.text({b.x + 4, b.y + 2, b.w - 8, b.h - 3}, text, on || hot ? c.t.text : c.t.dim, {10, on}, Align::center);
+    }
+    if (focused) c.outline(box.inset(4), c.t.accent2);
 }
 bool Button::key(int k) {
     if (k != VK_SPACE && k != VK_RETURN) return false;

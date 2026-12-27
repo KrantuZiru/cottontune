@@ -66,7 +66,7 @@ TEST(controls_never_overlap) {
     auto& all = v.controls();
     for (size_t i = 0; i < all.size(); ++i) {
         const Box a = all[i]->box;
-        if (!all[i]->visible) continue;
+        if (!all[i]->visible || dynamic_cast<TitleStrip*>(all[i].get())) continue;       // the levels are drawn on the title
         CHECK(a.x >= 0 && a.x + a.w <= View::WIDTH && a.y >= 0 && a.y + a.h <= v.height());
         for (size_t j = i + 1; j < all.size(); ++j) {
             const Box b = all[j]->box;

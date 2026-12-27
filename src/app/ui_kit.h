@@ -18,6 +18,7 @@ struct Box {
 };
 
 enum class Align { left, center, right };
+inline constexpr int DETAIL_MARGIN = 6;      // beside the smaller text on a button
 struct Type { int points = 10; bool bold = false; };
 
 class Canvas {
@@ -77,7 +78,7 @@ struct Label : Control {
     std::string text;
     Type type;
     Align align = Align::left;
-    enum Tone { normal, dim, accent } tone = normal;
+    enum Tone { normal, dim, accent, title } tone = normal;
     bool wrap = false;
     void paint(Canvas&, bool) override;
 };
@@ -93,12 +94,13 @@ struct ArtCard : Control {                   // on a white card, as large as fit
 };
 
 struct TitleStrip : Control {
-    std::string left, right;
+    std::string left;
     void paint(Canvas&, bool) override;
 };
 
 struct Button : Control {
     std::string text;
+    std::string detail;               // smaller, below the text
     bool on = false;                  // lit, for buttons that stay pressed
     bool danger = false;              // lit in red
     bool down = false;
@@ -110,6 +112,11 @@ struct Button : Control {
     void cancel() override { down = false; }
     void release(int, int) override { if (std::exchange(down, false) && click) click(); }
     bool key(int) override;
+};
+
+struct Tab : Button {                     // joined to the page below it when it is on
+    bool inner = false;               // of the tabs inside a page: words with a line below
+    void paint(Canvas&, bool) override;
 };
 
 struct Check : Control {

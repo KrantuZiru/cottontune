@@ -147,9 +147,9 @@ struct Host {
     }
     void use(Fit f, int w, int h) {                 // w x h: room for the contents, in pixels
         scale = f.scale;
-        view.arrange(f.width, f.columns);
+        view.arrange(f.width);
         if (px(view.height()) > h + 2) {            // as small as it gets, and still too tall: a scroll bar
-            view.arrange(std::max(View::WIDTH, int(float(w - GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd))) / scale)), f.columns);
+            view.arrange(std::max(View::WIDTH, int(float(w - GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd))) / scale)));
         }
         const int all = px(view.height());
         scrolls = all > h + 2;
@@ -196,9 +196,9 @@ struct Host {
         const SIZE b = borders();
         const int most_w = int(room.right - room.left - b.cx), most_h = int(room.bottom - room.top - b.cy);
         const Settings& s = model.settings();
-        const Fit f = within(most_w, most_h, view.needs(), monitor(), {s.columns, s.zoom * monitor(), s.width});
+        const Fit f = within(most_w, most_h, view.needs(), monitor(), {s.zoom * monitor(), s.width});
         scale = f.scale;
-        view.arrange(f.width, f.columns);
+        view.arrange(f.width);
         const int w = std::min(most_w, px(f.width)), h = std::min(most_h, px(view.height()));
         RECT now;
         GetWindowRect(hwnd, &now);
@@ -210,7 +210,6 @@ struct Host {
         setting = false;
         use(f, w, h);
     }
-    int shown_as = 0;               // which drawer was open
     bool scrolls = false;
     bool setting = false;           // we are changing the window's size ourselves
     bool ready = false;             // the window is on screen
@@ -231,7 +230,7 @@ struct Host {
         if (snapped()) fill_window();               // to half the screen, say: Windows decides the size
         else if (now != on) fit();                       // another monitor: back to the usual size, if there is room
         else if (sized && !IsZoomed(hwnd)) {
-            model.set_size(scale / monitor(), view.width(), view.columns());
+            model.set_size(scale / monitor(), view.width());
             if (!scrolls) fit();                    // no empty strip below
         }
         remember_place();
@@ -250,9 +249,9 @@ struct Host {
     void refresh() {
         follow();
         if (IsIconic(hwnd)) return;                 // nobody can see it
-        const int before = std::exchange(shown_as, view.shape());
+        const int before = view.height();
         if (view.sync()) {
-            if (shown_as != before) fit();
+            if (view.height() != before) fit();          // many saved sounds need more room
             for (const Box& b : view.changed()) {
                 if (b.w > view.width()) all_stale = true;
                 else if (std::none_of(stale.begin(), stale.end(), [&](auto& x) { return x.x == b.x && x.y == b.y && x.w == b.w && x.h == b.h; })) stale.push_back(b);
@@ -406,7 +405,7 @@ struct Host {
             }
             case WM_SIZE:
                 if (setting || !ready || w == SIZE_MINIMIZED) return 0;
-                if (std::exchange(whole_screen, w == SIZE_MAXIMIZED) && !whole_screen) fit();     // panels may have opened meanwhile
+                if (std::exchange(whole_screen, w == SIZE_MAXIMIZED) && !whole_screen) fit();     // it may need another height by now
                 else fill_window();
                 return 0;
             case WM_ENTERSIZEMOVE:
@@ -477,11 +476,11 @@ struct Help {
         wc.hInstance = inst;
         wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
-        wc.lpszClassName = L"CottontoneHelp";
+        wc.lpszClassName = L"CottontuneHelp";
         RegisterClassExW(&wc);
         back = CreateSolidBrush(rgb(theme.field));
         font = CreateFontW(-MulDiv(segoe ? 10 : 11, dpi, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, segoe ? L"Segoe UI" : L"Microsoft Sans Serif");
-        hwnd = CreateWindowExW(0, wc.lpszClassName, L"Cottontone help", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME, x, y, w, h, owner, nullptr, inst, this);
+        hwnd = CreateWindowExW(0, wc.lpszClassName, L"Cottontune help", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME, x, y, w, h, owner, nullptr, inst, this);
         if (!hwnd) return;
         const BOOL dark = TRUE;
         DwmSetWindowAttribute(hwnd, 20, &dark, sizeof dark);
@@ -537,11 +536,10 @@ int run_window(AppModel& model, const std::filesystem::path& log, bool minimised
     RegisterClassExW(&wc);
     const DWORD style = WS_OVERLAPPEDWINDOW;
     const Settings& s = model.settings();       // fit() brings it back if that monitor is gone
-    const HWND h = CreateWindowExW(0, WINDOW_CLASS, L"Cottontone", style, s.placed ? s.x : CW_USEDEFAULT, s.placed ? s.y : CW_USEDEFAULT, 700, 500, nullptr, nullptr, inst, &host);
+    const HWND h = CreateWindowExW(0, WINDOW_CLASS, L"Cottontune", style, s.placed ? s.x : CW_USEDEFAULT, s.placed ? s.y : CW_USEDEFAULT, 700, 500, nullptr, nullptr, inst, &host);
     if (!h) return 1;
     const BOOL dark = TRUE;
     DwmSetWindowAttribute(h, 20 /* dark title bar */, &dark, sizeof dark);
-    host.shown_as = host.view.shape();
     host.fit();
     host.draw(true);
     ShowWindow(h, minimised ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL);

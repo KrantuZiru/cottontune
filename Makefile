@@ -13,12 +13,12 @@ LIB_OBJ  := $(LIB_SRC:%.cpp=build/%.o)
 APP_OBJ  := $(APP_SRC:%.cpp=build/%.o) $(APP_RC:%.rc=build/%.res)
 TEST_OBJ := $(TEST_SRC:%.cpp=build/%.o)
 
-all: build/tests.exe $(if $(APP_SRC),build/cottontone.exe)
+all: build/tests.exe $(if $(APP_SRC),build/cottontune.exe)
 
 build/tests.exe: $(TEST_OBJ) $(LIB_OBJ) $(ART)
 	g++ -static -o $@ $^ $(LDLIBS)
 
-build/cottontone.exe: $(APP_OBJ) $(LIB_OBJ) $(ART)
+build/cottontune.exe: $(APP_OBJ) $(LIB_OBJ) $(ART)
 	g++ -static -mwindows -s -o $@ $^ $(LDLIBS)
 
 build/%.o: %.cpp Makefile

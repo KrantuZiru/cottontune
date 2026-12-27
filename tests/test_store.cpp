@@ -21,7 +21,7 @@ TEST(settings_round_trip) {
     s.mics = {{"{0.0.1}.{a=b}", "Mic [1] = best; #2", -3.5f}, {"id2", "\xE3\x83\x9E\xE3\x82\xA4\xE3\x82\xAF", 4}};
     s.cable = "c"; s.monitor = "m"; s.monitor_gain_db = -12.25f;
     s.low_delay = s.on = s.bypass = s.old_look = s.segoe = s.headphone_note_seen = s.guide_done = true;
-    s.panel = Panel::setup;
+    s.panel = Panel::special;
     s.sound = "My [x] = y"; s.polish = 10; s.tune = 0; s.space = 100;
     s.edits = {{P::eq_low, -2.5f}, {P::echo_on, 1}};
     s.mine["My [x] = y"] = {12, 34, 56, {{P::doubles, 0.25f}}, true};
@@ -29,7 +29,7 @@ TEST(settings_round_trip) {
     s.key_root = 9; s.key_minor = 1;
     s.voices = {{"D:\\Voices\\a|b=c.pth", "a|b=c", -7}, {"\xE6\xAD\x8C.pth", "\xE6\xAD\x8C", 24}};
     s.placed = s.on_top = s.shortcuts = true; s.x = -1200; s.y = 40;
-    s.zoom = 1.25f; s.width = 1400; s.columns = 2;
+    s.zoom = 1.25f; s.width = 1400;
     s.voice = "\xE6\xAD\x8C.pth"; s.voice_speed = 2;
     CHECK(save(t.dir, s));
     CHECK(load(t.dir) == s);
@@ -138,17 +138,24 @@ TEST(a_saved_sound_named_like_a_new_preset_is_kept) {
     CHECK(s.mine.size() == 3 && s.mine.at("Pop (mine)").polish == 4 && s.mine.at("Pop (mine) (mine)").polish == 1);
 }
 
-TEST(settings_from_before_the_drawers_are_not_damaged) {
+TEST(settings_from_before_the_tabs_are_not_damaged) {
     Temp t;
-    write(t.dir / "settings.ini", "Krantu Voice settings\nmore_open=1\npitch_open=0\ncable=abc\n");
+    write(t.dir / "settings.ini", "Krantu Voice settings\nmore_open=1\npitch_open=0\ncolumns=2\ncable=abc\n");
     const Settings s = load(t.dir);
-    CHECK(s.cable == "abc" && s.panel == Panel::closed && s.guide_done);
+    CHECK(s.cable == "abc" && s.panel == Panel::sounds && s.guide_done);
     CHECK(!std::filesystem::exists(t.dir / "settings.bad.ini"));
 }
 
+TEST(settings_with_an_older_first_line_still_load) {
+    for (const char* first : {"Cottontone settings", "Krantu Voice settings"}) {
+        Temp t;
+        write(t.dir / "settings.ini", std::string(first) + "\ncable=abc\n");
+        CHECK(load(t.dir).cable == "abc" && !std::filesystem::exists(t.dir / "settings.bad.ini"));
+    }
+}
 TEST(settings_come_along_from_the_old_name) {
     Temp was, is;
-    const auto folder = is.dir / "Cottontone";
+    const auto folder = is.dir / "Cottontune";
     bring_along(was.dir / "nothing", folder);                // never used before
     CHECK(!std::filesystem::exists(folder) && !load(folder).guide_done);
     write(was.dir / "settings.ini", "Krantu Voice settings\ncable=abc\nmine=Loud|1|2|3|0\nsound=Loud\nvoice_file=5|c.pth|c\n");

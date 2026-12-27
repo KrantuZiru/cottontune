@@ -1,7 +1,7 @@
-// Cottontone. Options: --data <folder>, --fake (simulated devices), --log <file> (delay and dropouts),
+// Cottontune. Options: --data <folder>, --fake (simulated devices), --log <file> (delay and dropouts),
 // --startup (minimised; how Windows starts it),
 // --voice-folder <folder> (what changing the voice needs; normally "voice" next to the app),
-// --shot <file.bmp> [--scale 150] [--old] [--segoe] [--panel 0..5] [--guide] [--sound <name>] [--wide] [--voice <file.pth>] [--range] (draws the window to a picture and exits).
+// --shot <file.bmp> [--scale 150] [--old] [--segoe] [--panel 0..9] [--guide] [--sound <name>] [--wide] [--voice <file.pth>] [--range] (draws the window to a picture and exits).
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -71,7 +71,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         else if (s == L"--startup") startup = true;
         else if (s == L"--old") old_look = true;
         else if (s == L"--segoe") segoe = true;
-        else if (s == L"--panel" && i + 1 < n) panel = std::clamp(_wtoi(a[++i]), 0, 5);
+        else if (s == L"--panel" && i + 1 < n) panel = std::clamp(_wtoi(a[++i]), 0, 9);
         else if (s == L"--guide") guide = true;
         else if (s == L"--sound" && i + 1 < n) sound = a[++i];
         else if (s == L"--wide") wide = true;
@@ -80,7 +80,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     LocalFree(a);
 
     if (!shot.empty()) {                     // never touches real devices or settings
-        folder = std::filesystem::temp_directory_path() / ("cottontone-shot-" + std::to_string(GetCurrentProcessId()));
+        folder = std::filesystem::temp_directory_path() / ("cottontune-shot-" + std::to_string(GetCurrentProcessId()));
         bool ok = false;
         {
             auto backend = pretend();
@@ -90,7 +90,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             model.set_look(old_look, segoe);
             model.set_panel(Panel(panel));
             model.set_guide(guide);
-            model.use_autostart({L"a picture", L"Software\\CottontonePicture"});      // only looked for, never there
+            model.use_autostart({L"a picture", L"Software\\CottontunePicture"});      // only looked for, never there
             if (!sound.empty()) model.choose_sound(narrow(sound));
             model.set_on(true);
             model.set_monitor(true);
@@ -101,7 +101,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             model.listen_to_song();
             for (int i = 0; i < 1120; ++i) { f->run(0.033); model.tick(); }     // the song is known, the tune has been sung
             View view(model);
-            if (wide) view.arrange(View::WIDE, 2);
+            if (wide) view.arrange(1000);
             ok = save_picture(view, scale, shot);
         }
         std::error_code e;
@@ -109,10 +109,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         return ok ? 0 : 1;
     }
 
-    SingleInstance only(fake ? L"CottontonePretending" : L"KrantuVoiceRunning");       // the app's old name, so that never both run
+    SingleInstance only(fake ? L"CottontunePretending" : L"KrantuVoiceRunning");       // the app's old name, so that never both run
     if (!only.first()) {
         HWND h = startup || fake ? nullptr : FindWindowW(WINDOW_CLASS, nullptr);
-        if (!h && !startup && !fake) h = FindWindowW(L"KrantuVoiceWindow", nullptr);
+        for (const wchar_t* old : {L"CottontoneWindow", L"KrantuVoiceWindow"}) if (!h && !startup && !fake) h = FindWindowW(old, nullptr);
         if (h) {
             ShowWindow(h, SW_RESTORE);
             SetForegroundWindow(h);
@@ -120,8 +120,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         return 0;
     }
     if (folder.empty()) {
-        folder = app_data() / "Cottontone";
-        bring_along(app_data() / "KrantuVoice", folder);
+        folder = app_data() / "Cottontune";
+        for (const char* old : {"Cottontone", "KrantuVoice"}) bring_along(app_data() / old, folder);      // the newest name first
     }
     Engine engine(fake ? std::unique_ptr<Backend>(pretend()) : wasapi_backend());
     AppModel model(engine, folder, voice_folder);
