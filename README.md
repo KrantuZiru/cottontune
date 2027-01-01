@@ -1,16 +1,16 @@
 # Cottontune
 
-A bunny with headphones that makes your voice sound good, live, in Discord, VRChat, Audacity or anything else that takes a microphone. For Windows.
+A live voice changer for Discord, VRChat, Audacity or anything else that takes a microphone. Talk or sing in another voice with an RVC or HSVC voice file, or pick one of 100 one-click sounds, from autotune to monster. For Windows.
 
 ![The main window](screenshot.png)
 
 Pick a mic, pick a sound, sing. The app adds the effects and sends the result to [VB-CABLE](https://vb-audio.com/Cable/). Other programs then use **CABLE Output** as their microphone.
 
+- **Voices** changes your voice into another one with an RVC or HSVC voice file (`.pth`), live. Each voice keeps its own pitch, and your real voice is never sent while one is chosen, except with **My real voice**. Only use voices of people who are fine with it.
 - **100 sounds** on the first tab. Five groups imitate styles of music at the press of a button: Hip-hop, Pop hits, Rock & metal, Dance and Retro. The others go by effect: Sing, Autotune, Space, Layers, Fun and Talk.
 - **A set-up guide** takes you through the microphone, its level, your other programs and your headset the first time.
 - **Adjust** changes the sound you picked, with three sliders (Polish, Tune, Space) or every effect on its own, in tabs. Your own versions are kept under **Mine**.
 - **Pitch and key** shows the note you're singing, how far off it is and how steady, before tuning and after it, with a graph of the last 8 seconds. **Listen to song** hears a song playing on your PC and tells you its key, so autotune can keep to the right notes.
-- **Voices** changes your voice into another one with an RVC or HSVC voice file (`.pth`), live. Each voice keeps its own pitch, and your real voice is never sent while one is chosen, except with **My real voice**. Only use voices of people who are fine with it.
 - **Hear myself** plays exactly what others hear into your headset.
 - **My real voice** sends your plain voice for normal talking, and **Mute** sends silence.
 - **Two noise gates**: one on your mic, and one at the end that sends full silence once you stop and the echo has faded.
@@ -18,7 +18,7 @@ Pick a mic, pick a sound, sing. The app adds the effects and sends the result to
 - **Start with Windows** and **Shortcut keys** (Ctrl+Alt+M mutes, Ctrl+Alt+B is My real voice, also inside a game) are off until you tick them under **Settings**, **Options**.
 - It tells you when you sing while muted, or when your mic gives no sound at all. It remembers your microphones in order and switches when one is unplugged.
 
-It doesn't change Windows devices or volumes, or touch other audio programs. The app itself sends nothing over the internet. Microsoft's DirectML, which changing your voice uses, may send Microsoft usage information, according to its licence. Settings are kept in `%APPDATA%\Cottontune`. **Start with Windows** adds one entry to your own list of start-up apps, and takes it away again.
+It doesn't change Windows devices or volumes, or touch other audio programs. The app only goes online if you press **Add HSVC parts**, to download them, and never sends your voice or settings over the internet. Microsoft's DirectML, which changing your voice uses, may send Microsoft usage information, according to its licence. Settings are kept in `%APPDATA%\Cottontune`. **Start with Windows** adds one entry to your own list of start-up apps, and takes it away again.
 
 ## Download
 
